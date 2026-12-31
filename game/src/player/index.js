@@ -52,7 +52,12 @@ function assemble(asset, uniforms, look, sewn = null) {
     const sockets = []
     for(let i=0; i<w.length; i+=2){
       const index = table.index[w[i]]
-      const point = p.clone().multiplyScalar(.001).applyMatrix4(actor.skeleton.boneInverses[index])
+      // spool() returns points in the character's bind space. Convert
+      // through the inverse of the bone's bind-world matrix, not the
+      // skinning inverseBindMatrix (which is mesh-local and may include
+      // a different GLB node transform).
+      const worldToBoneBind = table.bind[index].clone().invert()
+      const point = p.clone().multiplyScalar(.001).applyMatrix4(worldToBoneBind)
       sockets.push({point,bone:table.bones[index],weight:w[i+1]})
     }
     return sockets
@@ -65,7 +70,7 @@ function assemble(asset, uniforms, look, sewn = null) {
     const name = side > 0 ? 'hand_l' : 'hand_r'
     const index = table.index[name]
     if (!Number.isInteger(index)) throw new Error('Web shooter hand bone missing: '+name)
-    return bindWebSocket(p,table.bones[index],actor.skeleton.boneInverses[index])
+    return bindWebSocket(p,table.bones[index],table.bind[index])
   })
   return { actor, bones:table.bones, bind:table.bind, exits, webExits, nativeModel }
 }

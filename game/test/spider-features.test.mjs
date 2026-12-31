@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+test('default mission is a timed sequence of speed rings with split HUD', () => {
+  const route = read('../src/game/routes/course.js')
+  const hud = read('../src/game/routes/hud.js')
+  const logic = read('../src/game/routes.js')
+  const block = route.match(/export const rings = \[([\s\S]*?)\n\]/)?.[1]
+  assert.ok(block, 'default speed-ring mission must be defined')
+  assert.equal((block.match(/\[[^\[\]\n]+\]/g) || []).length, 17)
+  assert.match(route, /export const windows = \{novice:\[60,90\],expert:\[40,50\]\}/)
+  assert.match(route, /export const legs = /)
+  assert.match(hud, /\.watch\s*\{/)
+  assert.match(hud, /\.split/)
+  assert.match(logic, /run\.elapsed/)
+  assert.match(logic, /news\.push\(\{type:'pass'/)
+})
+
+test('swing animation articulates both arms and legs through the remapped rig', () => {
+  const acrobat = read('../src/player/acrobat.js')
+  const movement = read('../src/player/movement.js')
+  const rig = read('../src/player/rig.js')
+  assert.match(acrobat, /function swing\(age,v,action,beat,righting\)/)
+  assert.match(acrobat, /function arm\(side,\.\.\.angles\)/)
+  assert.match(acrobat, /function leg\(side,frame,lift,open,out,knee,point,bank=0\)/)
+  assert.match(acrobat, /pull\(h,anchor,lastBend\)/)
+  assert.match(acrobat, /leg\(foot,base,/)
+  assert.match(acrobat, /leg\(-foot,base,/)
+  assert.match(movement, /import \{ acrobat \} from '\.\/acrobat\.js'/)
+  assert.match(acrobat, /else if\(mode==='swing'\)/)
+  assert.match(acrobat, /swing\(age,v,action,beat,righting\)/)
+  assert.match(rig, /upperarm_l/)
+  assert.match(rig, /lowerleg_r/)
+})
+
+test('synthesized sounds are connected to live player actions and ring passes', () => {
+  const main = read('../src/main.js')
+  const sound = read('../src/sound.js')
+  const synth = read('../src/sound/synth.js')
+  for (const cue of ["synth('web'", "synth('release'", "synth('launch'", "synth('zip'", "synth('dive'", "synth('impact'", "synth('ring'"]) {
+    assert.ok(main.includes(cue), `missing game event ${cue}`)
+  }
+  assert.match(sound, /createSyntheticSound/)
+  assert.match(synth, /createBufferSource/)
+  assert.match(synth, /function wind\(state/)
+})

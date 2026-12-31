@@ -1,0 +1,87 @@
+@import '@fontsource/barlow-condensed/latin-800-italic.css';
+/* The play screen's shared measures (game/input/controls.css): the edges
+   every corner keeps to, and the corner map's size, which the clock and the
+   radio under it follow. */
+:root{
+  --gx:clamp(12px,2vw,28px);
+  --gy:clamp(10px,2vh,20px);
+  --map:clamp(84px,10vw,128px);
+}
+@media(max-height:300px){:root{--map:72px}}
+html,body{
+  background:#18152f;
+  color:#ffedcf;
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+/* A thumb held anywhere on the game selects no text, opens no callout,
+   loupe or link preview, flashes no tap highlight and zooms nothing on a
+   double tap. A modal dialog is named too, as some browsers give it text
+   selection of its own. Fields, and anything made editable, take text. */
+html,dialog{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+a,img,svg{-webkit-user-drag:none}
+input,textarea,[contenteditable]:not([contenteditable="false"]){
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}
+#scene{position:fixed;inset:0;display:block;width:100%;height:100%}
+#dawn{
+  position:fixed;inset:0;z-index:6;
+  display:grid;place-content:center;justify-items:center;
+  background:#18152f;
+  font:500 16px/1.45 Barlow,sans-serif;
+  transition:opacity .56s,visibility .56s;
+}
+#dawn[hidden]{display:none}
+#dawn.ready{visibility:hidden;opacity:0;pointer-events:none}
+#dawn-progress{display:block;width:clamp(190px,24vw,325px)}
+#dawn-progress .progress{transform-origin:23px 82px;transform:scaleX(var(--fraction,.01));transition:transform .26s ease-out}
+#dawn-progress .sun{animation:sunrise 4.2s ease-out backwards}
+@keyframes sunrise {from{transform:translateY(38px)}}
+/* The game's name over the sunrise, and how far the loading has come under
+   it, in the type of the game's own headings. */
+#dawn-title{
+  margin:0 0 .1em;
+  font:italic 800 clamp(38px,4.8vw,64px)/.9 'Barlow Condensed',sans-serif;
+  letter-spacing:-.025em;
+  text-transform:uppercase;
+  color:#ffedcf;
+  text-shadow:-2px 1.5px #ff5367;
+}
+#dawn-percent{margin-top:.35em;font:italic 800 20px/1 'Barlow Condensed',sans-serif;color:#ffcc8d;font-variant-numeric:tabular-nums}
+#dawn:not([data-type]) :is(#dawn-title,#dawn-percent){visibility:hidden}
+#dawn[data-type="plain"] :is(#dawn-title,#dawn-percent){font-family:'Arial Narrow',sans-serif;font-stretch:condensed}
+#dawn.error #dawn-percent{display:none}
+/* The stage of the loading, under the percentage and well clear of the
+   credit below it. Its line keeps its height, written or empty, so nothing
+   moves as the words change. */
+#dawn-stage{margin:.45em 0 .9em;height:1.45em;font-size:14px;line-height:1.45;white-space:nowrap;opacity:.78;text-align:center}
+#dawn:not([data-type]) #dawn-stage{visibility:hidden}
+#dawn.error #dawn-stage{display:none}
+#dawn.error #dawn-message{
+  max-width:90vw;
+  max-height:24vh;
+  overflow:auto;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  text-align:center;
+  font:13px/1.5 monospace;
+  margin:12px 20px;
+}
+#dawn button{font:inherit;border:none;background:#ffce94;color:#18152f;cursor:pointer;padding:.34em 1em;margin:.8em}
+@media(prefers-reduced-motion:reduce){#dawn-progress .sun{animation:none}}
+/* In the lower right corner once play starts, at the edges the corners
+   share, on a keyboard or gamepad. It stays put through the pause menu,
+   and on a touch screen gives way to the thumbs (the cards carry it, in
+   their stub). */
+/* On the loading screen it sits under the percentage instead. */

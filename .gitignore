@@ -1,0 +1,9 @@
+.gradle/
+.idea/
+local.properties
+**/build/
+app/build/
+app/src/main/assets/game/
+game/node_modules/
+game/out/
+.DS_Store

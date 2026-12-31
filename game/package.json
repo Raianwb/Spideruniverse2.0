@@ -1,0 +1,38 @@
+{
+  "name": "spideruniverse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spideruniverse: jogo 3D de exploração e balanço por teias, com modo individual offline.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "pack": "node scripts/pack.mjs",
+    "sound": "node scripts/sound/record.mjs",
+    "build": "vite build",
+    "dev": "npm run build && npm run preview --",
+    "preview": "node scripts/serve.mjs",
+    "test": "node --test test/activity.test.mjs test/player-rig.test.mjs test/player-geometry.test.mjs test/offline-menu.test.mjs test/course-menu.test.mjs test/native-model.test.mjs test/frame-rate.test.mjs test/camera-presets.test.mjs test/character-menu.test.mjs test/synth.test.mjs test/spider-features.test.mjs",
+    "test:activity": "node --test test/activity.test.mjs",
+    "island:fetch": "node tools/island/fetch.mjs",
+    "island:data": "node tools/island/build.mjs",
+    "edge": "npm run pack && vite build --mode edge",
+    "deploy": "npm run edge && npx wrangler@4.173.1 deploy"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "5.2.6",
+    "@fontsource/barlow-condensed": "5.2.6",
+    "meshoptimizer": "^1.3.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "playwright-core": "^1.56.1",
+    "sharp": "^0.35.6",
+    "vite": "^7.2.2"
+  }
+}

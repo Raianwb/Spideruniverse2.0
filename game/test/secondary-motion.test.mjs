@@ -28,6 +28,20 @@ test('secondary motion adds finite inertial follow-through to the existing pose'
   }
 })
 
+test('loaded wrist reaches farther than the free arm during a pendulum swing', () => {
+  const skeleton = rig()
+  const update = secondaryMotion(skeleton)
+  const action = {mode:'swing',move:'swing',hand:1,tension:1.2,
+    velocity:new THREE.Vector3(26,7,34),age:.2}
+  update(1/60,action,.15,true)
+  for (let i=0;i<12;i++) update(1/60,action,.15,false)
+  const loaded = skeleton.joints.upperarm_l.b.quaternion
+  const free = skeleton.joints.upperarm_r.b.quaternion
+  assert.ok(loaded.angleTo(free)>.08)
+  assert.ok(skeleton.joints.lowerarm_l.b.quaternion.angleTo(
+    skeleton.joints.lowerarm_r.b.quaternion)>.05)
+})
+
 test('secondary motion safely handles reset and missing action', () => {
   const update = secondaryMotion(rig())
   assert.doesNotThrow(() => update(0,null,0,true))

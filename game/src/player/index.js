@@ -2,6 +2,7 @@ import * as T from 'three'
 import { cuttingTable, isSpideruniverseFaceMesh } from './atelier.js'
 import { movement } from './movement.js'
 import { spool } from './tailor.js'
+import { bindWebSocket, updateWebSocket } from './web-socket.js'
 import { hairSpring } from './hair.js'
 import { cut } from './cut.js'
 import { print } from './print.js'
@@ -45,7 +46,7 @@ function assemble(asset, uniforms, look, sewn = null) {
   }
   actor.castShadow = true
 
-  // Track each outlet with the same two weights as the tailored cuff.
+  // Legacy weighted cuff points remain available for hand gesture trails.
   const exits = [1,-1].map(side => {
     const {p,w} = spool(table,side)
     const sockets = []
@@ -56,7 +57,17 @@ function assemble(asset, uniforms, look, sewn = null) {
     }
     return sockets
   })
-  return { actor, bones:table.bones, bind:table.bind, exits, nativeModel }
+  // A web cable is rigidly attached to the firing hand's cuff eyelet.
+  // Do not blend this point between lowerarm and hand: that makes the
+  // rendered line slide when the wrist rotates under load.
+  const webExits = [1,-1].map(side => {
+    const {p} = spool(table,side)
+    const name = side > 0 ? 'hand_l' : 'hand_r'
+    const index = table.index[name]
+    if (!Number.isInteger(index)) throw new Error('Web shooter hand bone missing: '+name)
+    return bindWebSocket(p,table.bones[index],actor.skeleton.boneInverses[index])
+  })
+  return { actor, bones:table.bones, bind:table.bind, exits, webExits, nativeModel }
 }
 
 // A person's own colour on the jacket's turquoise details (Rook keeps hers).
@@ -91,7 +102,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     look:u(new T.Vector4()), motion:u(new T.Vector4()), recognition:u(new T.Vector3()),
     flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0))
   }
-  const {actor,bones,bind,exits,nativeModel} = assemble(asset,uniforms,look,sewn)
+  const {actor,bones,bind,exits,webExits,nativeModel} = assemble(asset,uniforms,look,sewn)
   // Procedural Rook uses a simplified shadow; native Miles uses the solar actor pass.
   if (nativeModel) {
     // The solar_actor pass traverses player.root and includes meshes with
@@ -116,11 +127,12 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const direct = director()
   const bounds = bounded({table,root,feet,eyes})
   const wrists = [new T.Vector3(), new T.Vector3()]
+  const webSockets = [new T.Vector3(), new T.Vector3()]
   const where = new T.Vector3()
   const draft = new T.Vector3()
   const up = new T.Vector3(0,1,0)
   let spray
-  const player={root,update,wear,feet,eyes,wrists,action:null,limits:null,wallContacts:wallContacts(table),cadence,pace:hold.pace,
+  const player={root,update,wear,feet,eyes,wrists,webSockets,action:null,limits:null,wallContacts:wallContacts(table),cadence,pace:hold.pace,
     get outfit(){return worn},
     toggleDance:groove.toggle,playDance:groove.play,get danceName(){return groove.current},
     get dancing(){return groove.active},get travel(){return groove.travel},
@@ -154,7 +166,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
       ? root.matrixWorld.clone().invert().multiply(parent.matrixWorld)
       : new T.Matrix4()
     cut ??= actor.geometry.getAttribute('pigment').array.slice()
-    return { mesh:actor, bones, bind, exits, uniforms, hang, cut, parts:actor.userData.parts, accent:actor.userData.accent }
+    return { mesh:actor, bones, bind, exits, webExits, uniforms, hang, cut, parts:actor.userData.parts, accent:actor.userData.accent }
   }
   // The offline capture build can measure the rig between replayed ticks.
   if(typeof __CAPTURE__!=='undefined' && __CAPTURE__) {
@@ -183,6 +195,9 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
     // Last, so whatever pose was drawn or held, it stays out of the walls.
     if(player.limits) bounds.apply(dt,reset,action,player.limits)
+    // Refresh after all pose, hold and limit passes. The rope and character
+    // must read the exact same final hand transform for this frame.
+    root.updateMatrixWorld(true)
     const velocity = action?.velocity || where.set(0,0,speed).applyAxisAngle(up,root.rotation.y)
     draft.lerp(velocity,reset ? 1 : 1-Math.exp(-dt*13))
     uniforms.flow.value.copy(draft).applyAxisAngle(up,-root.rotation.y)
@@ -191,6 +206,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
       for(const {point,bone,weight} of exits[i]){
         wrists[i].addScaledVector(where.copy(point).applyMatrix4(bone.matrixWorld),weight)
       }
+      updateWebSocket(webExits[i],webSockets[i])
     }
     feet.stroke=0
     if(action?.mode==='swim' || spray?.active || (reset && spray)) {

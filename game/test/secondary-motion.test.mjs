@@ -28,18 +28,25 @@ test('secondary motion adds finite inertial follow-through to the existing pose'
   }
 })
 
-test('loaded wrist reaches farther than the free arm during a pendulum swing', () => {
+test('secondary motion preserves the anchor-loaded arm IK and counterbalances with the free arm', () => {
   const skeleton = rig()
   const update = secondaryMotion(skeleton)
+  const loadedPose = new THREE.Quaternion().setFromEuler(new THREE.Euler(.61,-.24,.17))
+  skeleton.joints.shoulder_l.b.quaternion.copy(loadedPose)
+  skeleton.joints.upperarm_l.b.quaternion.copy(loadedPose)
+  skeleton.joints.lowerarm_l.b.quaternion.copy(loadedPose)
+  const before = ['shoulder_l','upperarm_l','lowerarm_l'].map(name =>
+    skeleton.joints[name].b.quaternion.clone())
   const action = {mode:'swing',move:'swing',hand:1,tension:1.2,
     velocity:new THREE.Vector3(26,7,34),age:.2}
   update(1/60,action,.15,true)
   for (let i=0;i<12;i++) update(1/60,action,.15,false)
-  const loaded = skeleton.joints.upperarm_l.b.quaternion
-  const free = skeleton.joints.upperarm_r.b.quaternion
-  assert.ok(loaded.angleTo(free)>.08)
-  assert.ok(skeleton.joints.lowerarm_l.b.quaternion.angleTo(
-    skeleton.joints.lowerarm_r.b.quaternion)>.05)
+  for (const [i,name] of ['shoulder_l','upperarm_l','lowerarm_l'].entries()) {
+    assert.ok(skeleton.joints[name].b.quaternion.angleTo(before[i])<1e-8,
+      name+' must retain the anchor-driven IK pose')
+  }
+  assert.ok(skeleton.joints.upperarm_r.b.quaternion.angleTo(
+    new THREE.Quaternion())>.03,'free arm should receive counterbalance')
 })
 
 test('secondary motion safely handles reset and missing action', () => {

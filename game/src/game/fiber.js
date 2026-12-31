@@ -216,7 +216,8 @@ export function createFiber(ctx) {
     const bare=!!action.anchor && action.anchor===dash
     for(let i=0;i<2;i++) {
       const anchor=!bare && action.hand===(i?-1:1)?action.anchor:null
-      reels[i].step(t,dt,player.wrists[i],anchor,action,motor.yaw??0,ctx.u,player.pace?.peak??0)
+      const outlet=player.webSockets?.[i] ?? player.wrists[i]
+      reels[i].step(t,dt,outlet,anchor,action,motor.yaw??0,ctx.u,player.pace?.peak??0)
     }
     marks.step(t,dt,motor,player,bare ? 0 : action.hand)
     nib.flush()

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { acrobat } from './acrobat.js'
+import { secondaryMotion } from './secondary-motion.js'
 import { windup, setWeight, sweep } from './windup.js'
 import { repertoire } from './performance.js'
 import { tightrope, leaveCable, perch, footing, counterpoise, reach } from './balance.js'
@@ -767,6 +768,7 @@ export function movement({table,root,uniforms,feet,eyes}) {
   table.rig=rig
   const perform=repertoire()
   const fly=acrobat({rig,root,table,uniforms,feet})
+  const followThrough=secondaryMotion(rig)
   const prepare=windup()
   const balance=tightrope(root)
   let beam,hop,ready,curb,frame=root,stepHeight=0
@@ -1295,6 +1297,9 @@ export function movement({table,root,uniforms,feet,eyes}) {
     feet.act=stunt || (skid>.3 ? 'skid' : inAir ? fly.turn || action.move || null : null)
     if(blend && !blend(t)) blend=null
     if(hop && (!inAir || !hop(root,joints.hip.b.position,dt,next)))hop=null
+    // Add low-amplitude inertial follow-through after the primary pose and
+    // transition blend, so every move shares the same physically-led polish.
+    followThrough(dt,action,yaw,begin)
     airborne=inAir
     root.updateMatrixWorld(true)
     eyes.set(0,.107,.096).applyQuaternion(joints.head.q.clone().invert()).applyMatrix4(joints.head.b.matrixWorld)

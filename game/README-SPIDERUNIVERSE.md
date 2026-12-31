@@ -24,3 +24,13 @@ O modo multiplayer, salas e consultas de presença foram removidos/desativados. 
 Os efeitos novos são acionados pelos eventos reais de entrada e estado do motor (cast/release, pulo, mergulho, zip, point launch, aterrissagem e checkpoint). A intensidade do vento sintetizado acompanha a velocidade e o estado aéreo.
 
 - **Efeito de mergulho:** um swoosh grave e filtrado é disparado na transição para o Dive; o vento contínuo aumenta com a velocidade e fica mais presente em voo e queda.
+
+## Polimento de animação (v0.3)
+
+- **Inércia secundária aditiva:** uma camada leve segue a pose principal e reage à aceleração vetorial, rotação da câmera/personagem, tensão da teia, mergulho, dash e contato de aterrissagem.
+- **Contrarrotação do tronco:** coluna, pescoço e cabeça absorvem parte da aceleração e do giro, com amortecimento independente para reduzir a sensação de pose rígida.
+- **Follow-through dos membros:** ombros, braços, antebraços, quadris e joelhos recebem correções pequenas e limitadas; o braço que sustenta a teia fica mais estável que o braço livre.
+- **Compatibilidade:** a camada não move o root nem altera o motor de colisão. Ela é aplicada depois da animação principal e da mistura de transições, preservando os sistemas de IK e as poses já existentes.
+- **Teste automatizado:** `test/secondary-motion.test.mjs` verifica a resposta da camada e a normalização dos quaternions.
+
+Estas melhorias aproximam a resposta corporal de uma animação de ação cinematográfica, mas não substituem captura de movimento nem clips autorados de Marvel's Spider-Man.

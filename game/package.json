@@ -14,7 +14,7 @@
     "build": "vite build",
     "dev": "npm run build && npm run preview --",
     "preview": "node scripts/serve.mjs",
-    "test": "node --test test/activity.test.mjs test/player-rig.test.mjs test/player-geometry.test.mjs test/offline-menu.test.mjs test/course-menu.test.mjs test/native-model.test.mjs test/frame-rate.test.mjs test/camera-presets.test.mjs test/character-menu.test.mjs test/synth.test.mjs test/spider-features.test.mjs",
+    "test": "node --test test/activity.test.mjs test/player-rig.test.mjs test/player-geometry.test.mjs test/offline-menu.test.mjs test/course-menu.test.mjs test/native-model.test.mjs test/frame-rate.test.mjs test/camera-presets.test.mjs test/character-menu.test.mjs test/synth.test.mjs test/secondary-motion.test.mjs test/spider-features.test.mjs",
     "test:activity": "node --test test/activity.test.mjs",
     "island:fetch": "node tools/island/fetch.mjs",
     "island:data": "node tools/island/build.mjs",

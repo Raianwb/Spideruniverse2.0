@@ -36,6 +36,18 @@ test('swing animation articulates both arms and legs through the remapped rig', 
   assert.match(rig, /lowerleg_r/)
 })
 
+test('web cable starts at the rigid hand-bone socket selected by the swing motor', () => {
+  const player = read('../src/player/index.js')
+  const socket = read('../src/player/web-socket.js')
+  const fiber = read('../src/game/fiber.js')
+  assert.match(player, /side > 0 \? 'hand_l' : 'hand_r'/)
+  assert.match(player, /bindWebSocket\(p,table\.bones\[index\]/)
+  assert.match(player, /updateWebSocket\(webExits\[i\],webSockets\[i\]\)/)
+  assert.match(socket, /applyMatrix4\(exit\.bone\.matrixWorld\)/)
+  assert.match(fiber, /player\.webSockets\?\.\[i\]/)
+  assert.match(fiber, /reels\[i\]\.step\(t,dt,outlet,anchor/)
+})
+
 test('synthesized sounds are connected to live player actions and ring passes', () => {
   const main = read('../src/main.js')
   const sound = read('../src/sound.js')

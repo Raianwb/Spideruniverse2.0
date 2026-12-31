@@ -5,7 +5,6 @@ const damp = (a,b,k,dt) => a + (b-a) * (1-Math.exp(-k*dt))
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const qx = new T.Quaternion(), qy = new T.Quaternion(), qz = new T.Quaternion()
 const axisX = new T.Vector3(1,0,0), axisY = new T.Vector3(0,1,0), axisZ = new T.Vector3(0,0,1)
-const anchorDirection = new T.Vector3(), hipWorld = new T.Vector3()
 
 // Small inertial corrections layered over the authored/procedural action poses.
 // The root remains owned by the physics motor; this module only adds secondary
@@ -78,34 +77,24 @@ export function secondaryMotion(rig) {
     add('neck', -p*.28 + swingLean*.2, -y*.42, -r*.24)
     add('head', -p*.34 + swingLean*.12, -y*.58, -r*.32)
 
-    // The web renderer starts at the skinned wrist socket. Articulate the
-    // loaded arm toward its actual world-space anchor so the filament appears
-    // to leave the wrist, while the free arm counterbalances the swing.
+    // acrobat.js already solves the loaded arm against the live anchor with
+    // the rig's measured upper-arm/forearm lengths. A second rotation here
+    // overwrote that IK pose and made the wrist leave the cable. Only the
+    // free arm receives secondary counterbalance; the loaded arm keeps its
+    // primary, anchor-driven pose unchanged.
     const hand = mode==='swing' ? (action.hand || 1) : 0
-    let reachPitch = -.72, reachYaw = 0
-    if (hand && action.anchor && joints.hip?.b?.matrixWorld) {
-      joints.hip.b.getWorldPosition(hipWorld)
-      anchorDirection.subVectors(action.anchor,hipWorld).applyAxisAngle(axisY,-rootYaw)
-      const horizontal = Math.max(.001,Math.hypot(anchorDirection.x,anchorDirection.z))
-      reachPitch = clamp(-.52-Math.atan2(anchorDirection.y,horizontal)*.42,-1.12,-.18)
-      reachYaw = clamp(Math.atan2(anchorDirection.x,anchorDirection.z)*.22,-.24,.24)
-    }
     for (const side of [1,-1]) {
       const suffix=side>0?'_l':'_r'
       const loaded = hand===side
-      const armLoad = loaded ? 1-swingWeight*.18 : 1
       const lag = r*side*.22 + y*side*.16
-      add('shoulder'+suffix, -diveWeight*.035 + wallWeight*.035, lag*.25, lag*.55, armLoad)
-      add('upperarm'+suffix, -wind*.45 - diveWeight*.025, lag*.18, lag*.38, armLoad)
-      add('lowerarm'+suffix, brace*.075 + (zip ? .035 : 0), -lag*.12, -lag*.16, armLoad)
-      if (loaded) {
-        const load = swingWeight
-        add('shoulder'+suffix, reachPitch*.72*load, reachYaw*load, side*.11*load)
-        add('upperarm'+suffix, reachPitch*.82*load, reachYaw*.42*load, side*.075*load)
-        add('lowerarm'+suffix, -.24*load, 0, -side*.035*load)
-      } else {
-        add('shoulder'+suffix, -.12*swingWeight, 0, -side*.13*swingWeight)
-        add('upperarm'+suffix, -.08*swingWeight, 0, -side*.09*swingWeight)
+      if (!loaded) {
+        add('shoulder'+suffix, -diveWeight*.035 + wallWeight*.035, lag*.25, lag*.55)
+        add('upperarm'+suffix, -wind*.45 - diveWeight*.025, lag*.18, lag*.38)
+        add('lowerarm'+suffix, brace*.075 + (zip ? .035 : 0), -lag*.12, -lag*.16)
+        if (mode==='swing') {
+          add('shoulder'+suffix, -.12*swingWeight, 0, -side*.13*swingWeight)
+          add('upperarm'+suffix, -.08*swingWeight, 0, -side*.09*swingWeight)
+        }
       }
       // Tuck the knees on the fast part of the arc and lengthen as tension
       // falls near the top, avoiding a static dangling pose.

@@ -21,9 +21,6 @@ const aliases = {
 const ONCE = new Set(['jump', 'swingEnter', 'release', 'land', 'roll'])
 const LOOP = new Set(['idle', 'walk', 'run', 'fall', 'swing', 'wallrun', 'wallclimb', 'zip', 'perch'])
 
-// Three.js AnimationClip instances are not guaranteed to expose an
-// isAnimationClip marker across versions/build pipelines. Validate the
-// public clip shape instead so imported GLTF clips and test clips both work.
 function isUsableClip(clip) {
   return !!clip &&
     typeof clip.name === 'string' &&
@@ -37,11 +34,6 @@ function findClip(clips, names) {
   return clips.find(clip => wanted.includes(canonical(clip.name))) ?? null
 }
 
-/**
- * Full-body animation state graph. Animation clips own the skeleton pose;
- * game physics owns world translation, collision, rope anchors and root yaw.
- * A transition is never allowed to animate the scene root or move the actor.
- */
 export function createTraversalAnimationGraph(root, sourceClips = [], options = {}) {
   if (!root?.isObject3D) throw new TypeError('Animation graph requires a Three.js character root.')
   const clips = (Array.isArray(sourceClips) ? sourceClips : []).filter(isUsableClip)
@@ -54,8 +46,6 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
   for (const [role, names] of Object.entries(aliases)) {
     const clip = findClip(clips, names)
     if (!clip || library.has(role)) continue
-    // World translation and scale are motor-owned. Keep full-body rotation
-    // tracks, but remove translation/scale tracks to prevent root skating.
     const safeTracks = clip.tracks.filter(track => {
       const path = String(track.name).split('.').at(-1)
       const node = String(track.name).split('.')[0]
@@ -79,10 +69,10 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
   let pendingLanding = false
   let previousMode = null
 
-  function choose(action = {}, speed = 0) {
+  function choose(action = {}, speed = 0, enteringSwing = false) {
     const mode = action.mode ?? 'air'
     const move = action.move
-    if (mode === 'swing') return clock - (action.swingStartedAt ?? clock) < .22 ? 'swingEnter' : 'swing'
+    if (mode === 'swing') return enteringSwing ? 'swingEnter' : 'swing'
     if (mode === 'zip' || move === 'zip' || move === 'point') return 'zip'
     if (mode === 'wall' || mode === 'vault') return move === 'wallrun' ? 'wallrun' : 'wallclimb'
     if (mode === 'land') return move === 'roll' ? 'roll' : 'land'
@@ -121,9 +111,10 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     const delta = clamp(Number(dt) || 0, 0, .1)
     clock += delta
     const mode = action?.mode ?? 'air'
+    const enteringSwing = mode === 'swing' && previousMode !== 'swing'
     const landed = previousMode !== null && previousMode !== 'ground' && previousMode !== 'land' && (mode === 'land' || mode === 'ground') && (action?.impact ?? 0) > 0
     if (landed) pendingLanding = true
-    const role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed)
+    const role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed, enteringSwing)
     play(role)
     const active = current ? actions.get(current) : null
     if (active && LOOP.has(current)) {

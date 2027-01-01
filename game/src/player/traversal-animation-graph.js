@@ -21,6 +21,17 @@ const aliases = {
 const ONCE = new Set(['jump', 'swingEnter', 'release', 'land', 'roll'])
 const LOOP = new Set(['idle', 'walk', 'run', 'fall', 'swing', 'wallrun', 'wallclimb', 'zip', 'perch'])
 
+// Three.js AnimationClip instances are not guaranteed to expose an
+// isAnimationClip marker across versions/build pipelines. Validate the
+// public clip shape instead so imported GLTF clips and test clips both work.
+function isUsableClip(clip) {
+  return !!clip &&
+    typeof clip.name === 'string' &&
+    Number.isFinite(clip.duration) &&
+    Array.isArray(clip.tracks) &&
+    typeof clip.clone === 'function'
+}
+
 function findClip(clips, names) {
   const wanted = names.map(canonical)
   return clips.find(clip => wanted.includes(canonical(clip.name))) ?? null
@@ -33,7 +44,7 @@ function findClip(clips, names) {
  */
 export function createTraversalAnimationGraph(root, sourceClips = [], options = {}) {
   if (!root?.isObject3D) throw new TypeError('Animation graph requires a Three.js character root.')
-  const clips = sourceClips.filter(clip => clip?.isAnimationClip)
+  const clips = (Array.isArray(sourceClips) ? sourceClips : []).filter(isUsableClip)
   const mixer = new AnimationMixer(root)
   const library = new Map()
   const actions = new Map()
@@ -44,7 +55,7 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     const clip = findClip(clips, names)
     if (!clip || library.has(role)) continue
     // World translation and scale are motor-owned. Keep full-body rotation
-    // tracks, but remove root/hips translation tracks to prevent skating.
+    // tracks, but remove translation/scale tracks to prevent root skating.
     const safeTracks = clip.tracks.filter(track => {
       const path = String(track.name).split('.').at(-1)
       const node = String(track.name).split('.')[0]
@@ -88,7 +99,7 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     return 'idle'
   }
 
-  function play(role, dt) {
+  function play(role) {
     if (!role || !actions.has(role)) role = actions.has('idle') ? 'idle' : null
     if (role === current) return
     previous = current
@@ -112,8 +123,8 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     const mode = action?.mode ?? 'air'
     const landed = previousMode !== null && previousMode !== 'ground' && previousMode !== 'land' && (mode === 'land' || mode === 'ground') && (action?.impact ?? 0) > 0
     if (landed) pendingLanding = true
-    let role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed)
-    play(role, delta)
+    const role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed)
+    play(role)
     const active = current ? actions.get(current) : null
     if (active && LOOP.has(current)) {
       const rate = current === 'run' ? clamp(speed / 8.5, .72, 1.55)

@@ -569,12 +569,16 @@ export function acrobat({rig,root,uniforms}) {
     const reach=style===0 ? 1 : 0
     const banked=style===4 ? 1 : 0
     const low=style===1 ? 1 : 0
-    const lean=(11+19*speed)*u-17*rise+low*(23+12*speed)+chain*(17*low-17*coil)
+    // A release is a visible action, not just the disappearance of the cable:
+    // the shoulders recoil first, then the hips and trailing legs catch up.
+    const recoil=toss*(1-open)*smooth(0,.12,beat.age)
+    const lean=(11+19*speed)*u-17*rise+low*(23+12*speed)+chain*(17*low-17*coil)+9*recoil
     const tilt=h*(-13+u*30-29*banked+20*stride+(foot===h ? 0 : 28*u)+chain*(26*coil-22*banked-14*reach))-19*bank
+      +h*13*recoil
     const base=roll(tilt).multiply(pitch(lean))
     const hip=base.clone().multiply(yaw(h*(16-29*stride+9*u)))
-    const back=base.clone().multiply(pitch(7+19*coil+6*toss)).multiply(yaw(h*(21-33*reach+10*stride)))
-    pelvis.set(h*(u-.5)*.11,.896+.056*toss-.08*coil,-.09*u)
+    const back=base.clone().multiply(pitch(7+19*coil+6*toss+10*recoil)).multiply(yaw(h*(21-33*reach+10*stride)))
+    pelvis.set(h*(u-.5)*.11,.896+.056*toss-.08*coil,-.09*u-.035*recoil)
     spine(hip,back,roll(tilt*.52).multiply(pitch(lean*.37-9-9*rise)).multiply(yaw(-h*19+12*bank)))
     leg(foot,base,6-19*u+62*stride+53*coil,14+8*banked+chain*(14*stride+16*reach),11,
       24+23*u+49*stride+54*coil,22-12*coil,7)
@@ -584,7 +588,8 @@ export function acrobat({rig,root,uniforms}) {
     const elbow=mix(lastBend,21+33*low+18*stride,u)
     arm(h,141-(121+51*low+78*stride-72*reach+chain*(24*low+27*banked-32*reach))*u,31+(26+22*banked-15*stride+24*coil*chain)*u,
       29-23*u,elbow,wrist,12,-14+22*toss)
-    arm(-h,-20+u*(67+68*stride-74*low-85*coil)+chain*(79*reach-42*low+29*stride),55+24*banked-22*stride+9*reach+26*coil+chain*(23*stride-29*low),10,
+    arm(-h,-20+u*(67+68*stride-74*low-85*coil)+chain*(79*reach-42*low+29*stride)+18*recoil,
+      55+24*banked-22*stride+9*reach+26*coil+chain*(23*stride-29*low)+12*recoil,10,
       26+34*stride+17*coil,.09,22,-17)
     aimX=-.32*h+.26*bank
     aimY=.31*rise

@@ -184,6 +184,8 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
     characterKey.intensity = 1.9-.92*night
     characterRim.intensity = .62-.18*night
     characterRim.position.set(-u.sun.value.x-.58,.46,u.sun.value.z+.72).normalize().multiplyScalar(100)
+    characterRim.intensity = .62-.18*night
+    characterRim.position.set(-u.sun.value.x-.58,.46,u.sun.value.z+.72).normalize().multiplyScalar(100)
     characterKey.position.copy(u.sun.value).multiplyScalar(100)
     renderer.info.reset()
     u.time.value=t

@@ -6,7 +6,7 @@ const BODY=[
   [.32,.12,.14,-.16],[.46,.34,-.34,.19],[.08,.38,.28,-.14],[-.16,.68,.49,.11],
   [-.24,.53,.32,-.22],[.32,.54,.29,.13],[.48,-.24,-.36,-.22],[.33,.43,-.32,.18]
 ]
-const DURATIONS=[2.65,2.36,1.66,1.46,1.85,1.32,1.56,1.84,1.73,.93,1.55,.94,1.28,1.39,1.12,1.04]
+const DURATIONS=[2.25,2.12,1.48,1.32,1.62,1.18,1.38,1.58,1.52,.86,1.36,.84,1.12,1.22,1.02,.94]
 const WINGS=[
   [[1,.22,.36],[1,-.16,.44],[.82,-.16,-.5],[.54,-.33,-.86]],
   [[.57,.14,-.89],[.37,-.13,-1],[.56,.13,-.89],[.37,-.13,-1]],
@@ -94,21 +94,21 @@ export function flightStyle() {
   function sample(dt){
     elapsed+=dt
     const t=clamp(elapsed/duration,0,1)
-    const press=smoothstep(.04,.36,t)*(1-smoothstep(.62,1,t))
-    const counter=Math.sin(Math.PI*smoothstep(0,.23,t))
-    const settle=Math.sin(Math.PI*smoothstep(.63,1,t))
+    const press=smoothstep(.035,.29,t)*(1-smoothstep(.57,1,t))
+    const counter=Math.sin(Math.PI*smoothstep(0,.19,t))
+    const settle=Math.sin(Math.PI*smoothstep(.58,1,t))
     const target=BODY[path].map((value,i)=>value*[
       press-.24*counter,
       signSide*(press-.26*settle),
       signSide*(press-.36*counter),
       press-.38*settle
     ][i])
-    const follow=1-Math.exp(-dt*13)
+    const follow=1-Math.exp(-dt*10.5)
     body=vecMix(body,target,follow)
     const load=smoothstep(.025,.29,t)*(1-smoothstep(.7,1,t))
     const drive=smoothstep(.12,.49,t)*(1-smoothstep(.76,1,t))
-    arms=mix(arms,load*.86,follow)
-    legs=mix(legs,drive*.91,follow)
+    arms=mix(arms,load*.94,follow)
+    legs=mix(legs,drive*.98,follow)
     for(let i=0;i<2;i++){
       const lead=(i===1)===(signSide>0)
       const j=lead?0:2

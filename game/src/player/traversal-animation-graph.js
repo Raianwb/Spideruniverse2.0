@@ -63,11 +63,27 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     actions.set(role, action)
   }
 
+  // If the imported set has no dedicated entry animation, reuse a separate
+  // copy of the swing clip as a one-shot transition instead of falling back
+  // to idle when the player first attaches to a web.
+  if (!actions.has('swingEnter') && actions.has('swing')) {
+    const entry = library.get('swing').clone()
+    entry.name = `${entry.name || 'Swing'}__entry`
+    library.set('swingEnter', entry)
+    const action = mixer.clipAction(entry)
+    action.enabled = true
+    action.clampWhenFinished = true
+    action.setLoop(LoopOnce, 1)
+    action.setEffectiveWeight(0)
+    actions.set('swingEnter', action)
+  }
+
   let current = null
   let previous = null
   let clock = 0
   let pendingLanding = false
   let previousMode = null
+  let swingEntryActive = false
 
   function choose(action = {}, speed = 0, enteringSwing = false) {
     const mode = action.mode ?? 'air'
@@ -101,7 +117,7 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
       next.enabled = true
       next.setEffectiveTimeScale(1)
       next.setEffectiveWeight(1)
-      if (old) next.crossFadeFrom(old, fade, true)
+      if (old && old !== next) next.crossFadeFrom(old, fade, true)
       next.play()
     }
     if (old && !next) old.fadeOut(fade)
@@ -112,9 +128,18 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     clock += delta
     const mode = action?.mode ?? 'air'
     const enteringSwing = mode === 'swing' && previousMode !== 'swing'
+    if (enteringSwing) swingEntryActive = actions.has('swingEnter')
+    if (mode !== 'swing') swingEntryActive = false
+
+    const entryAction = actions.get('swingEnter')
+    if (swingEntryActive && current === 'swingEnter' && entryAction &&
+        entryAction.time >= entryAction.getClip().duration - .03) {
+      swingEntryActive = false
+    }
+
     const landed = previousMode !== null && previousMode !== 'ground' && previousMode !== 'land' && (mode === 'land' || mode === 'ground') && (action?.impact ?? 0) > 0
     if (landed) pendingLanding = true
-    const role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed, enteringSwing)
+    const role = pendingLanding ? (action?.move === 'roll' ? 'roll' : 'land') : choose(action, speed, swingEntryActive)
     play(role)
     const active = current ? actions.get(current) : null
     if (active && LOOP.has(current)) {
@@ -135,6 +160,7 @@ export function createTraversalAnimationGraph(root, sourceClips = [], options = 
     for (const action of actions.values()) action.reset().setEffectiveWeight(0)
     current = previous = previousMode = null
     pendingLanding = false
+    swingEntryActive = false
     clock = 0
   }
 

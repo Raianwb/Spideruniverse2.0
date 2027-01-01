@@ -60,6 +60,13 @@ export function play(ctx,asset,first){
   let playing=first?.id||'rook'
   let actor=build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
+  // Keep the new solver opt-in while it is under regression testing.
+  // Add ?physics=traversal to the game URL to exercise it without changing
+  // the default physics for normal players.
+  const traversalQuery = typeof globalThis.location !== 'undefined'
+    ? new URLSearchParams(globalThis.location.search).get('physics')
+    : null
+  if (traversalQuery === 'traversal') ctx.enableTraversalCore = true
   const motor=createMotor(ctx)
   ctx.actor=actor
   ctx.action=motor.action

@@ -40,12 +40,15 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
     finally{buffer.setReversed(true)}
   }
   const scene=new T.Scene(),ticks=[],shapes=[]
-  const characterFill = new T.HemisphereLight(0xc7ddff,0x574653,1.35)
+  const characterFill = new T.HemisphereLight(0xc7ddff,0x3b3445,1.22)
   characterFill.name = 'Spideruniverse character fill'
-  const characterKey = new T.DirectionalLight(0xffd5ad,1.7)
+  const characterKey = new T.DirectionalLight(0xffd5ad,1.9)
   characterKey.name = 'Spideruniverse character key'
   characterKey.position.set(.26,.225,-.94).multiplyScalar(100)
-  scene.add(characterFill,characterKey,characterKey.target)
+  const characterRim = new T.DirectionalLight(0x8fbaff,.62)
+  characterRim.name = 'Spideruniverse cool character rim'
+  characterRim.position.set(-.82,.46,.72).multiplyScalar(100)
+  scene.add(characterFill,characterKey,characterKey.target,characterRim,characterRim.target)
   const u={time:prop(0),night:prop(0),sun:prop(new T.Vector3(.26,.225,-.94).normalize()),
     focus:prop(4.65),wind:prop(.55),lit:prop(1),paint:prop(1),sunRay:prop(new T.Vector3()),
     dusk:prop(0),vision:prop(0),weave:prop(swatches(sheets?.shares.weave))}
@@ -178,7 +181,9 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
     characterFill.color.setRGB(.78-.30*night,.86-.34*night,1)
     characterFill.groundColor.setRGB(.34-.18*night,.28-.18*night,.37-.10*night)
     characterKey.color.setRGB(1-.48*night,.83-.25*night,.66+.28*night)
-    characterKey.intensity = 1.7-.85*night
+    characterKey.intensity = 1.9-.92*night
+    characterRim.intensity = .62-.18*night
+    characterRim.position.set(-u.sun.value.x-.58,.46,u.sun.value.z+.72).normalize().multiplyScalar(100)
     characterKey.position.copy(u.sun.value).multiplyScalar(100)
     renderer.info.reset()
     u.time.value=t

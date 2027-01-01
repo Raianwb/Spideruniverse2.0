@@ -56,7 +56,7 @@ test('o modelo PBR recebe luz ambiente e direcional na cena', () => {
 })
 
 test('a velocidade padrão foi reduzida e a corrida continua disponível', () => {
-  assert.ok(motor.includes("PHYSICS_VERSION = '3.0'"))
+  assert.ok(motor.includes("PHYSICS_VERSION = '3.1'"))
   assert.match(motor, /input\.walk \? 2\.0 : input\.run \? 17\.4 : 3\.2/)
 })
 

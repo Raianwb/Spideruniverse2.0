@@ -144,11 +144,15 @@ export function stepTraversal(state, input = {}, dt = 1 / 60, environment = {}, 
   const frame = clamp(Number(dt) || 0, 0, .1)
   state.accumulator = Math.min(state.accumulator + frame, tuning.fixedStep * tuning.maxSubsteps)
   const wish = normalizedInput(input.move, new Vector3())
+  // Buffer edge-triggered input before fixed-step accumulation. Otherwise a
+  // press arriving on a sub-120 Hz frame could be lost when no substep runs.
+  if (input.jumpPressed) state.jumpBuffer = .12
   const steps = Math.min(tuning.maxSubsteps, Math.floor(state.accumulator / tuning.fixedStep))
   for (let i = 0; i < steps; i++) {
     const h = tuning.fixedStep
     state.age += h
-    state.jumpBuffer = input.jumpPressed ? .12 : Math.max(0, state.jumpBuffer - h)
+    state.impactSpeed = 0
+    state.jumpBuffer = Math.max(0, state.jumpBuffer - h)
     state.coyoteTime = state.grounded ? .11 : Math.max(0, state.coyoteTime - h)
 
     if (input.swingPressed && !state.anchor && environment.findAnchor) {

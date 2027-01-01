@@ -28,6 +28,16 @@ Esses nomes são evidência de símbolos presentes no assembly, não uma confirm
 | Punch/kick/TakeDamage | combate | Recriar estados, hit windows, cooldowns e feedback; não copiar nomes sem lógica validada |
 | Unity UI / TextMeshPro | HUD web | Recriar HUD com HTML/CSS e estado do jogo |
 
+## Nomes de recursos reconhecidos nos containers Unity
+
+A leitura de strings dos containers de assets (não uma extração de objetos) também encontrou:
+- Personagem/recursos: `Spider-Man`, `SpiderMan 1`, `Spider-Man Atlas`, `Spider-Man Atlas Material`, `body1A`, `M_Armature_Body`, `M_MED_Lateral_Body`, `Spiderman_Head_D`, `Spiderman_Body_D`, `Spiderman_Gloves_D`, `Spiderman_Webshooter_D`, `Spiderman_EyeLine_D`, `Armature_Body_AlbedoTransparency`, `Armature_Body_Normal`, `SpiderMan_MT.tga`.
+- Web shooters: `WebShooters`.
+- Cenário: `Buildings`, `Buildings 1`, `glass_building_tex`, `TexturesCom_BuildingsHighRise0607_1_S`, `TexturesCom_BuildingsHighRise0639_5_seamless_S`, `TexturesCom_HighRiseGlass0056_1_seamless_S`, `TexturesCom_HighRiseGlass0110_4_seamless_S`, `Seamless-Black-Asphalt-Road-Texture`.
+- Materiais/shaders incluem propriedades de fachada e planos de troca: `_FACADETEXTURE_ON`, `_SWITCHPLANE_ON`, `_FacadeTexture`, `_PropLayerToggle`, `_TogglePropLayer`.
+
+Esses nomes permitem priorizar a extração do personagem, dos lançadores de teia e das texturas urbanas; ainda não provam que cada recurso esteja completo ou ligado a um objeto específico.
+
 ## O que ainda não foi extraído
 - Meshes, texturas, materiais, AudioClips, AnimationClips, Avatar e hierarquia de GameObjects dentro dos bundles/assets.
 - Corpos de métodos C# e IL legível da DLL.

@@ -691,18 +691,22 @@ function arm({joints,pose},leg,body) {
   const {side,knee}=leg
   const key=side>0 ? '_l' : '_r'
   const drive=-side*cos(phase-.105+.405*run+.57*dash+.035*side*run)
+  const armSnap=sin(phase-.105+.405*run+.57*dash+.035*side*run+.42)
   const clock=t%22.8
   const flexion=side>0 ? smooth(1.64,2.46,clock)-smooth(2.73,4.08,clock)
     : smooth(11.37,12.01,clock)-smooth(12.43,13.64,clock)
   const drift=.027*sin(t*1.94+side)+.022*sin(.83*t)-.052*settle-.04*flexion
   const swing=mix(-.176+side*.061+drift,-.211+.438*drive+.028*side,move)
   const lift=mix(swing,-.089+.118*dash+(.789+.331*dash)*drive+.029*side,run)
+    +move*(.035+.055*run)*armSnap
   const bend=mix(.325+.094*side+.029*breath+.174*flexion,.388+.163*drive,move)
   const flex=mix(bend,1.633+.155*drive+.073*side*sin(phase-.53)+dash*(.22*drive-.136),run)
+    +run*(.105+.095*dash)*smooth(-.15,.78,-side*drive)
   const back=run*smooth(.55,-.78,drive)
   const wide=smooth(.166,.269,side*(knee.x-joints.hip.b.position.x))
   const out=.317+.012*side+.102*move-.124*run+.051*dash+.077*run*(1-drive*drive)
     +.102*back-.062*steer*side+.065*abs(steer)+.115*wide
+    +move*(.025+.035*run)*armSnap
   const clavicle=chest.clone().multiply(aim(0,-side*(.048+.037*move*drive),side*(breath*.019-.038+.055*run)))
   let braceUpper,braceFore,braceWrist
   if(brace>0) {
@@ -737,7 +741,8 @@ function arm({joints,pose},leg,body) {
   const release=.58*run*(1-run)+.81*brace*(1-brace)+.11*abs(steer)+.145*wide+.115*move*(1-drive*drive)
   const fore=pointArm(lift+flex-.436,.183+.012*side-.045*run+.144*back+release,cross-.218*back,braceFore)
   const lag=-.068+.055*side*move*sin(phase-.62)+.026*sin(t*1.81)-.048*(1-move)*flexion
-  const wrist=pointArm(lift+flex+lag-.436,.115+.054*side*move*sin(phase),cross+.095-.132*back,braceWrist)
+  const wrist=pointArm(lift+flex+lag-.436,.115+.054*side*move*sin(phase)+.035*run*armSnap,
+    cross+.095-.132*back+.028*run*drive,braceWrist)
   const open=body.beam ? reach(body.beam,body,side,drive,clavicle,upper,fore,wrist) :
     body.ready ? sweep(body.ready,side,chest,clavicle,upper,fore,wrist) : 0
   pose('shoulder'+key,clavicle)

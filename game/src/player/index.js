@@ -208,13 +208,11 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     // would face the old way for a frame.
     const still=dancing && !groove.travel
     if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
-    // Traversal is posed directly on the Mixamo-compatible skeleton.
-    // Stop authored clips on entry so they cannot fight the rope/air pose.
-    const proceduralMode = !!action && (
-      !!action.anchor ||
-      ['swing', 'air', 'jump', 'dive', 'zip', 'wall', 'vault'].includes(action.mode) ||
-      ['zip', 'point', 'launch'].includes(action.move)
-    )
+    // All ordinary locomotion states use the same procedural Mixamo rig:
+    // idle, walk, run, jump, fall, swing, dive, zip, wall and landing.
+    // Authored full-body clips are deliberately bypassed here so their
+    // rotations cannot overwrite the new poses. Dance keeps its own solver.
+    const proceduralMode = !!action && !dancing && action.mode !== 'swim'
     if (reset) {
       proceduralTraversalPose.reset()
       traversalGraph?.reset()
@@ -225,7 +223,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
       proceduralActive = true
     } else {
       if (proceduralActive) proceduralTraversalPose.update(action, dt, root, false)
-      if (traversalGraph) traversalGraph.update(action, dt, speed)
+      if (traversalGraph && dancing) traversalGraph.update(action, dt, speed)
       proceduralActive = false
     }
     // Last, so whatever pose was drawn or held, it stays out of the walls.

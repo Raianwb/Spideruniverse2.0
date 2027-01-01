@@ -36,3 +36,14 @@ test('release detaches the web and preserves forward momentum', () => {
   assert.ok(state.velocity.z > 3)
   assert.ok(state.velocity.x >= 12)
 })
+
+test('jump input survives a frame with no fixed simulation substep', () => {
+  const state = createTraversalState(new Vector3(0, 0, 0))
+  state.grounded = true
+  stepTraversal(state, { jumpPressed: true }, 1 / 240)
+  assert.equal(state.mode, 'air')
+  assert.ok(state.jumpBuffer > 0)
+  stepTraversal(state, {}, 1 / 240)
+  assert.equal(state.mode, 'jump')
+  assert.ok(state.velocity.y > 14)
+})

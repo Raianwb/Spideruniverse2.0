@@ -53,6 +53,12 @@ O ambiente desta análise não dispõe de UnityPy/AssetRipper/Il2CppDumper nem r
 5. Manter o motor de traversal atual como base até que cada substituição passe testes.
 6. Trabalhar na branch `full-traversal-rewrite`; não alterar `main` sem autorização explícita.
 
+## Ferramentas de extração adicionadas
+- Script: `tools/unity-extraction/extract_spider_surge.py` — inventaria objetos e exporta texturas PNG, sprites PNG, meshes OBJ, amostras de áudio WAV e árvores JSON para AnimationClip/Animator/Avatar/GameObject/Transform/SkinnedMeshRenderer/MonoBehaviour/Material.
+- Notebook Android/Colab: `tools/unity-extraction/Spider-Surge_Unity_Extraction.ipynb` — monta o Google Drive, instala UnityPy 1.25.4, extrai `Windows.zip`, executa o script e salva `spider_surge_export.zip` no Drive.
+- Limitação: o exportador inicial não reconstrói automaticamente o rig completo nem converte AnimationClip/Avatar em GLB. O OBJ dos meshes é geometria estática e não deve ser confundido com um personagem animável.
+- O processamento real ainda precisa ser executado no Colab sobre o ZIP; nenhum asset exportado foi validado nesta etapa.
+
 ## Próximas etapas técnicas
 1. Processar `sharedassets*.assets` e respectivos `.resS/.resource` com AssetRipper ou UnityPy.
 2. Inventariar GameObjects, Meshes, Textures, Materials, AudioClips, AnimationClips e Avatars.

@@ -834,14 +834,14 @@ async function start(){
   await ctx.step('player')
   report?.stage('world')
   report?.phase('download')
-  const {asset}=await loading
+  const {asset,animations=[]}=await loading
   report?.phase('rest')
   stage('Warming up…')
   progress(.87);await later()
   mark=perf.now()
   const first=await joining
   if(!first&&wardrobe.person.look)wardrobe.cast('rook')
-  const game=play(ctx,asset,first)
+  const game=play(ctx,asset,first,animations)
   // The outfit and rope color this browser chose, on before the first frame.
   game.actor.wear(wardrobe.worn)
   game.web(wardrobe.web)

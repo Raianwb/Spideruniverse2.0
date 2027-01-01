@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {loadPack} from './delivery.js'
 import {perf} from './perf.js'
 import {capped,sized} from './render/budget.js'
+import motionBankUrl from './assets/animations/cc0/motion-bank.json?url'
 
 async function painting(name,bytes,map=new Texture(),share=1){
   // ImageBitmap applies the UV flip at decode time. Sample the painting's
@@ -64,8 +65,22 @@ export async function person(id,progress=()=>{}){
   return model(descriptor,file.slice(4+size),false)
 }
 
+async function loadMotionBank(){
+  try {
+    const response=await fetch(motionBankUrl,{cache:'force-cache'})
+    if(!response.ok)throw new Error('HTTP '+response.status)
+    const bank=await response.json()
+    if(!Array.isArray(bank.clips))throw new Error('Manifesto de animações inválido')
+    return bank
+  } catch(error) {
+    console.warn('[Spideruniverse] Biblioteca de animações indisponível; usando poses procedurais.',error)
+    return {clips:[]}
+  }
+}
+
 // sheets: the painted sheets' shares on this page (render/budget.js).
 export async function load(progress=()=>{},low=false,targets={},sheets=null){
+  const motionPromise=loadMotionBank()
   const file=await loadPack(__SCENE_PARTS__,progress)
   const fetched=perf.span('scene download')
   const size=new DataView(file).getUint32(0,true)
@@ -84,9 +99,11 @@ export async function load(progress=()=>{},low=false,targets={},sheets=null){
     })
   })
 
-  const [asset,sky,...others]=await Promise.all([model(descriptor,file.slice(offset),low,sheets),...maps])
+  const prepared=await Promise.all([model(descriptor,file.slice(offset),low,sheets),...maps,motionPromise])
+  const motionBank=prepared.pop()??{clips:[]}
+  const [asset,sky,...others]=prepared
   const art=Object.fromEntries(others.map(map=>[map.name,map]))
   progress(1)
   perf.span('scene decode',fetched)
-  return {asset,sky,art}
+  return {asset,sky,art,animations:motionBank.clips}
 }

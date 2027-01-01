@@ -3,7 +3,7 @@ name: Build Spideruniverse Offline APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, animation-physics-integration ]
 
 permissions:
   contents: read
@@ -47,6 +47,15 @@ jobs:
               cp "models/people/${person}.glb" "out/scans/people/${person}.glb"
             fi
           done
+      - name: Download and retarget CC0 humanoid animation library
+        working-directory: game
+        run: |
+          curl -fL --retry 4 --retry-delay 2 \
+            https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_GLB.zip \
+            -o "$RUNNER_TEMP/KinemIQ_Free_Animations_CC0_GLB.zip"
+          echo "64ca5ab4a92c9da079c5e88ca509391b0a58a24ccf2a1307b16e2f0fc6b23ffc  $RUNNER_TEMP/KinemIQ_Free_Animations_CC0_GLB.zip" | sha256sum --check -
+          node scripts/prepare-motion-bank.mjs "$RUNNER_TEMP/KinemIQ_Free_Animations_CC0_GLB.zip"
+          test -s src/assets/animations/cc0/motion-bank.json
           npm test
           npm run pack
           npm run sound
@@ -54,6 +63,7 @@ jobs:
           test -s out/android/index.html
           test -d out/android/scene
           test -s out/android/out/sound/crossings.mp3
+          test -s "$(find out/android/assets -maxdepth 1 -name 'motion-bank-*.json' -print -quit)"
 
       - name: Embed offline game in Android assets
         run: |

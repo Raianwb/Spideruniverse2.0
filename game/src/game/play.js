@@ -11,12 +11,12 @@ import {canyon} from '../render/canyon.js'
 export const beat=1/60
 
 // `first` is who plays from the start, {id,asset,look}, when it is not Rook.
-export function play(ctx,asset,first){
+export function play(ctx,asset,first,animations=[]){
   const {scene,u,camera}=ctx
   // Each person is built once, when first chosen, and kept for a change back.
   const cast=new Map()
   const build=(id,model,look,sewn=null)=>{
-    if(!cast.has(id))cast.set(id,makePlayer(model,u,look,sewn))
+    if(!cast.has(id))cast.set(id,makePlayer(model,u,look,sewn,animations))
     return cast.get(id)
   }
   // The same, with the costly cutting done in a worker first (player/cut.js):

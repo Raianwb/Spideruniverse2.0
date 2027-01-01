@@ -16,6 +16,7 @@ import { director } from './phases.js'
 import { figureShadows } from './shade.js'
 import { bounded } from './bounded.js'
 import { dance } from './dance.js'
+import { motionLayer } from './motion-library.js'
 
 const u = value => ({value})
 
@@ -94,7 +95,7 @@ function accent(actor, hex) {
 // `look` is a person other than Rook: their face, skin, hair and painted
 // features (see people/). Without one, the player is Rook. `sewn`, if
 // given, is their figure cut already (cut.js, away()).
-export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
+export function makePlayer(asset, shared = {}, look = {}, sewn = null, animations = []) {
   const root = new T.Group()
   root.name = 'Miles Morales'
   root.add(asset.scene)
@@ -125,6 +126,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const eyes = new T.Vector3()
   const table = {bones,bind}
   const animate = movement({table,root,uniforms,feet,eyes})
+  const motion = motionLayer(root,bones,animations)
   const groove = dance(table.rig)
   // Miles's hair is already part of the GLB and follows its imported rig.
   const follow = nativeModel ? ()=>{} : hairSpring(table,root)
@@ -197,9 +199,13 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     // the dance hands the motor its half turn is a new drawing: a held pose
     // would face the old way for a frame.
     const still=dancing && !groove.travel
-    if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
+    const held=hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))
+    if(held) root.updateMatrixWorld(true)
     // Last, so whatever pose was drawn or held, it stays out of the walls.
     if(player.limits) bounds.apply(dt,reset,action,player.limits)
+    // Library clips add body language without taking over root motion, legs,
+    // web-shooter sockets or Spideruniverse's existing swing solver.
+    motion.step(action,dt,speed,dancing||held||!!feet.stunt)
     // Refresh after all pose, hold and limit passes. The rope and character
     // must read the exact same final hand transform for this frame.
     root.updateMatrixWorld(true)

@@ -1,4 +1,5 @@
 import { Vector3, MathUtils } from 'three'
+import { createTraversalState, stepTraversal, releaseSwing } from './traversal-core.js'
 import { geometry } from './motion/geometry.js'
 import { body } from './motion/body.js'
 import { limits } from './motion/limits.js'
@@ -50,6 +51,36 @@ export function createMotor(ctx) {
   const {wind,leaving,boundary} = winds(ctx)
   const feet = body(geo,waterAt,leaving,ctx.pond)
   const p = new Vector3(), v = new Vector3(), ride = new Vector3()
+  const traversalState = createTraversalState(p)
+  const traversalNearby = []
+  const traversalEnvironment = {
+    sweepCapsule(from, displacement, radius, height) {
+      const to = from.clone().add(displacement)
+      const pad = radius + .04
+      const shapes = geo.query(Math.min(from.x,to.x)-pad,Math.min(from.z,to.z)-pad,
+        Math.max(from.x,to.x)+pad,Math.max(from.z,to.z)+pad,traversalNearby,
+        Math.min(from.y,to.y)-.05,Math.max(from.y,to.y)+height)
+      let first = null
+      for (const shape of shapes) {
+        if (shape.player === false) continue
+        const hit = geo.sweep(shape,from,to,radius,height)
+        if (hit && (!first || hit.t < first.t)) first = hit
+      }
+      if (!first) return null
+      const normal = new Vector3(first.nx,first.ny,first.nz)
+      const position = from.clone().addScaledVector(displacement,first.t).addScaledVector(normal,.001)
+      const floor = first.ny > .55 ? feet.below(position.x,position.y+.06,position.z,.18,radius) : null
+      return { position, normal, grounded: !!floor, groundY: floor?.y ?? position.y }
+    },
+    findAnchor(origin,direction,reach=90) {
+      if (!direction?.isVector3 || direction.lengthSq() < 1e-8) return null
+      const aim = direction.clone().normalize()
+      const end = origin.clone().addScaledVector(aim,reach)
+      const distance = geo.cast(origin,end,.025,false)
+      if (!(distance > .05 && distance < reach-.02)) return null
+      return origin.clone().addScaledVector(aim,distance)
+    }
+  }
   const grade = new Vector3(), toeGrade = new Vector3()
   const nearby = [], contact = {y:0,grade:null,stairs:false}
   const beam = new Vector3(), along = new Vector3()
@@ -60,7 +91,7 @@ export function createMotor(ctx) {
     cornerLeft:null, cornerRight:null, runWall:null}
   // `geo` answers what stands where, for whatever asks without moving (courses/place.js).
   const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, cast:geo.cast, geo, street:feet.street,
-    limits:limits(geo)}
+    limits:limits(geo), traversalState}
   const river = waterAt && water(waterAt,feet,p,v,action,ctx.pond)
   const canopy = awning(geo,p,v)
   const rope = strand(geo,feet,p,v,action)
@@ -186,6 +217,13 @@ export function createMotor(ctx) {
     platform()
     action.dive = action.boundary = action.windup = false
     action.touchdown = Infinity
+    traversalState.position.copy(p)
+    traversalState.velocity.copy(v)
+    traversalState.grounded = !!support
+    traversalState.mode = support ? 'ground' : 'air'
+    traversalState.anchor = null
+    traversalState.ropeLength = 0
+    traversalState.accumulator = 0
   }
 
   function face(x,z,dt) {
@@ -1103,6 +1141,38 @@ export function createMotor(ctx) {
 
   function step(t,dt,input={},viewYaw=0,viewPitch=0) {
     if (!(dt > 0)) return
+    // Opt-in experimental solver. The established motor remains the default
+    // until the new core passes full traversal, water and race regression tests.
+    if (ctx.enableTraversalCore === true) {
+      geo.update(t,p,dt)
+      const forward = new Vector3(-Math.sin(viewYaw),0,-Math.cos(viewYaw))
+      const move = new Vector3(-forward.z*(input.x||0)+forward.x*(input.y||0),0,
+        forward.x*(input.x||0)+forward.z*(input.y||0)).clampLength(0,1)
+      const aimDirection = new Vector3(-Math.sin(viewYaw)*Math.cos(viewPitch),
+        Math.sin(viewPitch),-Math.cos(viewYaw)*Math.cos(viewPitch)).normalize()
+      if (input.gripUp) releaseSwing(traversalState,forward)
+      stepTraversal(traversalState,{
+        move, walk:!!input.walk, sprint:!!input.run,
+        jumpPressed:!!(input.jumpDown || input.jump && !lastJump),
+        swingPressed:!!input.gripDown, releaseWeb:!!input.gripUp,
+        dive:!!input.dive, aimDirection, pump:input.y||0,
+        webReach:90
+      },dt,traversalEnvironment)
+      lastJump=!!input.jump
+      p.copy(traversalState.position)
+      v.copy(traversalState.velocity)
+      motor.runSpeed = traversalState.grounded ? Math.hypot(v.x,v.z) : 0
+      motor.yaw = Math.hypot(v.x,v.z)>.2 ? Math.atan2(-v.x,-v.z) : motor.yaw
+      action.mode = traversalState.mode
+      action.age = traversalState.age
+      action.velocity = v
+      action.anchor = traversalState.anchor
+      action.tension = traversalState.ropeTension
+      action.speed = v.length()
+      action.dive = traversalState.mode === 'dive'
+      action.impact = traversalState.impactSpeed
+      return
+    }
     if (river) {
       action.splashAge += dt
       action.wetTouch = false

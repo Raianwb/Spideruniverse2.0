@@ -75,7 +75,7 @@ test('web release has a timed recoil and free-arm recovery in the air', () => {
   const acrobat = read('../src/player/acrobat.js')
   assert.match(acrobat, /const recoil=toss\*\(1-open\)/)
   assert.match(acrobat, /h\*13\*recoil/)
-  assert.match(acrobat, /10\*recoil\)\.multiply\(yaw/)
+  assert.match(acrobat, /10\*recoil\)\)\.multiply\(yaw/)
   assert.match(acrobat, /\+18\*recoil/)
   assert.match(acrobat, /beat\.origin==='release' && beat\.age<\.46/)
 })

@@ -66,11 +66,17 @@ export function createMotor(ctx) {
         const hit = geo.sweep(shape,from,to,radius,height)
         if (hit && (!first || hit.t < first.t)) first = hit
       }
+      // The city street is a support plane, not a geometry shape.
+      const street = feet.street(to.x,to.z)
+      if (Number.isFinite(street) && displacement.y < 0 && from.y >= street && to.y <= street) {
+        const t = (street-from.y)/displacement.y
+        if (!first || t < first.t) first = {t,nx:0,ny:1,nz:0}
+      }
       if (!first) return null
       const normal = new Vector3(first.nx,first.ny,first.nz)
       const position = from.clone().addScaledVector(displacement,first.t).addScaledVector(normal,.001)
       const floor = first.ny > .55 ? feet.below(position.x,position.y+.06,position.z,.18,radius) : null
-      return { position, normal, grounded: !!floor, groundY: floor?.y ?? position.y }
+      return { position, normal, grounded: first.ny > .55, groundY: floor?.y ?? position.y }
     },
     findAnchor(origin,direction,reach=90) {
       if (!direction?.isVector3 || direction.lengthSq() < 1e-8) return null

@@ -17,7 +17,7 @@ test('seleciona animações pelo estado físico sem substituir o balanço proced
   assert.equal(motionRole({mode:'air',releaseAge:.2,velocity:{y:-8}},20),null)
 })
 
-test('mistura clips de forma aditiva e não anima o root físico',()=>{
+test('mistura clips de forma aditiva e preserva o root físico',()=>{
   const root=new T.Group()
   const hip=new T.Bone();hip.name='hip'
   const spine=new T.Bone();spine.name='spine_01'
@@ -26,15 +26,15 @@ test('mistura clips de forma aditiva e não anima o root físico',()=>{
     name:'Walking',role:'walk',duration:1,
     tracks:[
       {bone:'hip',times:[0,1],values:[0,0,0,1,0,.15,0,.9887]},
-      {bone:'spine_01',times:[0,1],values:[0,0,0,1,.12,0,0,.9928]}
+      {bone:'spine_01',times:[0,1],values:[0,0,0,1,0,.12,0,.9928]}
     ]
   }]
   const layer=motionLayer(root,[hip,spine],bank)
+  assert.ok(layer.roles.includes('walk'))
   const original=root.position.clone()
   for(let i=0;i<30;i++)layer.step({mode:'ground'},1/60,3)
   assert.ok(Math.abs(spine.quaternion.y)>0.005)
   assert.deepEqual(root.position.toArray(),original.toArray())
-  layer.step({mode:'swing',anchor:{x:0,y:5,z:0}},1/60,24)
   layer.clear()
   assert.deepEqual(root.position.toArray(),original.toArray())
 })

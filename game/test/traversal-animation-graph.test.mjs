@@ -17,8 +17,12 @@ test('animation graph maps traversal modes to full-body clip roles', () => {
   assert.ok(graph.roles.includes('idle'))
   assert.ok(graph.roles.includes('run'))
   assert.ok(graph.roles.includes('swing'))
+  assert.ok(graph.roles.includes('swingEnter'))
   assert.equal(graph.update({ mode: 'ground' }, 1 / 60, 9), 'run')
   assert.equal(graph.update({ mode: 'swing' }, 1 / 60, 30), 'swingEnter')
+  assert.equal(graph.update({ mode: 'swing' }, .1, 30), 'swingEnter')
+  for (let i = 0; i < 12; i++) graph.update({ mode: 'swing' }, .1, 30)
+  assert.equal(graph.current(), 'swing')
   assert.equal(graph.update({ mode: 'wall', move: 'wallrun' }, 1 / 60, 20), 'wallrun')
 })
 

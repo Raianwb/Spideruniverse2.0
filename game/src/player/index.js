@@ -15,6 +15,7 @@ import { cadence, poseHold } from './cadence.js'
 import { director } from './phases.js'
 import { figureShadows } from './shade.js'
 import { bounded } from './bounded.js'
+import { createTraversalAnimationGraph } from './traversal-animation-graph.js'
 import { dance } from './dance.js'
 
 const u = value => ({value})
@@ -125,6 +126,12 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const eyes = new T.Vector3()
   const table = {bones,bind}
   const animate = movement({table,root,uniforms,feet,eyes})
+  // Authored clips, when supplied by the character asset, take ownership of
+  // the complete skeleton pose after the legacy procedural solver has updated
+  // gameplay metadata. The motor remains the sole owner of world translation.
+  const traversalGraph = asset.animations?.length
+    ? createTraversalAnimationGraph(root, asset.animations, { fadeSeconds: .18 })
+    : null
   const groove = dance(table.rig)
   // Miles's hair is already part of the GLB and follows its imported rig.
   const follow = nativeModel ? ()=>{} : hairSpring(table,root)
@@ -198,6 +205,12 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     // would face the old way for a frame.
     const still=dancing && !groove.travel
     if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
+    // Run authored full-body animation last so it replaces procedural bone
+    // rotations instead of being layered over them. Root motion stays disabled.
+    if (traversalGraph) {
+      if (reset) traversalGraph.reset()
+      else traversalGraph.update(action, dt, speed)
+    }
     // Last, so whatever pose was drawn or held, it stays out of the walls.
     if(player.limits) bounds.apply(dt,reset,action,player.limits)
     // Refresh after all pose, hold and limit passes. The rope and character
@@ -219,5 +232,6 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
       spray.update(t,dt,reset,action)
     }
   }
+  player.traversalAnimationGraph = traversalGraph
   return player
 }

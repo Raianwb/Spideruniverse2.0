@@ -106,16 +106,7 @@ function applySwing(state, wish, input, dt, tuning) {
       state.velocity.addScaledVector(side, steer * tuning.swingSteerAcceleration * dt)
     }
   }
-  // Rope length is a hard unilateral constraint; remove only outward radial
-  // velocity. The host collision sweep still owns the final position.
-  const predicted = state.position.clone().addScaledVector(state.velocity, dt)
-  const nextOffset = predicted.sub(state.anchor)
-  if (nextOffset.length() > state.ropeLength) {
-    nextOffset.setLength(state.ropeLength)
-    state.position.copy(state.anchor).add(nextOffset)
-    const outward = state.velocity.dot(radial)
-    if (outward > 0) state.velocity.addScaledVector(radial, -outward)
-  }
+  // Rope length is enforced after the collision sweep in stepTraversal.
   state.ropeTension = Math.max(0, state.velocity.dot(radial))
   state.velocity.multiplyScalar(Math.max(0, 1 - tuning.swingDrag * dt))
 }

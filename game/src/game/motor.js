@@ -15,7 +15,7 @@ import { wallRun } from './motion/wallrun.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
-export const PHYSICS_VERSION = '3.0'
+export const PHYSICS_VERSION = '3.1'
 
 export const G = 27.5
 const { clamp } = MathUtils

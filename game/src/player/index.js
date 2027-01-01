@@ -16,6 +16,7 @@ import { director } from './phases.js'
 import { figureShadows } from './shade.js'
 import { bounded } from './bounded.js'
 import { createTraversalAnimationGraph } from './traversal-animation-graph.js'
+import { createProceduralTraversalPose } from './procedural-traversal-pose.js'
 import { dance } from './dance.js'
 
 const u = value => ({value})
@@ -126,6 +127,8 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
   const eyes = new T.Vector3()
   const table = {bones,bind}
   const animate = movement({table,root,uniforms,feet,eyes})
+  const proceduralTraversalPose = createProceduralTraversalPose(bones)
+  let proceduralActive = false
   // Authored clips, when supplied by the character asset, take ownership of
   // the complete skeleton pose after the legacy procedural solver has updated
   // gameplay metadata. The motor remains the sole owner of world translation.
@@ -205,11 +208,25 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     // would face the old way for a frame.
     const still=dancing && !groove.travel
     if(hold.apply(t,dt,reset,action,feet.stunt || (groove.turned ? 'turn' : still ? 'dance' : null))) root.updateMatrixWorld(true)
-    // Run authored full-body animation last so it replaces procedural bone
-    // rotations instead of being layered over them. Root motion stays disabled.
-    if (traversalGraph) {
-      if (reset) traversalGraph.reset()
-      else traversalGraph.update(action, dt, speed)
+    // Traversal is posed directly on the Mixamo-compatible skeleton.
+    // Stop authored clips on entry so they cannot fight the rope/air pose.
+    const proceduralMode = !!action && (
+      !!action.anchor ||
+      ['swing', 'air', 'jump', 'dive', 'zip', 'wall', 'vault'].includes(action.mode) ||
+      ['zip', 'point', 'launch'].includes(action.move)
+    )
+    if (reset) {
+      proceduralTraversalPose.reset()
+      traversalGraph?.reset()
+      proceduralActive = false
+    } else if (proceduralMode) {
+      if (!proceduralActive) traversalGraph?.reset()
+      proceduralTraversalPose.update(action, dt, root, false)
+      proceduralActive = true
+    } else {
+      if (proceduralActive) proceduralTraversalPose.update(action, dt, root, false)
+      if (traversalGraph) traversalGraph.update(action, dt, speed)
+      proceduralActive = false
     }
     // Last, so whatever pose was drawn or held, it stays out of the walls.
     if(player.limits) bounds.apply(dt,reset,action,player.limits)

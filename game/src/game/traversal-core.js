@@ -165,7 +165,9 @@ export function stepTraversal(state, input = {}, dt = 1 / 60, environment = {}, 
       setMode(state, 'air')
     }
 
-    if (state.grounded) {
+    if (state.anchor) {
+      applySwing(state, wish, input, h, tuning)
+    } else if (state.grounded) {
       if (state.jumpBuffer > 0 && state.coyoteTime > 0) {
         state.velocity.y = tuning.jumpVelocity
         state.grounded = false
@@ -174,8 +176,6 @@ export function stepTraversal(state, input = {}, dt = 1 / 60, environment = {}, 
       } else {
         applyGround(state, wish, input, h, tuning)
       }
-    } else if (state.anchor) {
-      applySwing(state, wish, input, h, tuning)
     } else {
       applyAir(state, wish, input, h, tuning)
     }

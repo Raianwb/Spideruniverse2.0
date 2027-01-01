@@ -17,7 +17,7 @@ import { wallRun } from './motion/wallrun.js'
 // leaderboard row records the version it was set on; boards carry over.
 export const PHYSICS_VERSION = '3.0'
 
-export const G = 23.5
+export const G = 27.5
 const { clamp } = MathUtils
 const home = new Vector3(-1.5,0,13.5)
 const flat = v => Math.hypot(v.x,v.z)
@@ -33,7 +33,7 @@ const SWING_PACE = 35, SWING_FLOW = 25
 // lasts about a fixed time, a little longer for the fastest landings, so
 // its length grows with the speed.
 const SKID = 12.5, ROLL = 24, SKID_TIME = .38, ROLL_TIME = .66
-const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 13, AIR_TURN = .8
+const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 9.5, AIR_TURN = .58
 // The swing button thrown sideways asks for the next corner on that side.
 // The request stands for FLICK.wait seconds, or until a corner already in
 // sight arrives, and the view is carried round with the turn.
@@ -721,13 +721,13 @@ export function createMotor(ctx) {
     }
     // A well-timed release floats for a moment at the top of its arc.
     const hang = !action.anchor && !dive && action.releaseAge < 2.4 ?
-      action.releaseQuality*(1-MathUtils.smoothstep(Math.abs(v.y),1.5,7.5)) : 0
+      action.releaseQuality*(1-MathUtils.smoothstep(Math.abs(v.y),1.2,6.2)) : 0
     action.hang = hang
-    const gravity = dive ? G*2.15 : G*(1-.5*hang)
+    const gravity = dive ? G*2.25 : G*(1-.28*hang)
     // Retain the short-hop trajectory. A longer fall builds toward
     // terminal velocity with drag proportional to vertical speed squared.
     const falling = !action.anchor && !rising && v.y < -29
-    const terminal = dive ? 108 : 105
+    const terminal = dive ? 96 : 92
     const drag = falling ? clamp((v.y*v.y-900)/(terminal*terminal-900),0,1) : 0
     v.y -= dt*gravity*(1-drag)
     // Leaving a low pipe on foot should not launch a jog into a sprint.

@@ -62,3 +62,20 @@ test('synthesized sounds are connected to live player actions and ring passes', 
   assert.match(synth, /createBufferSource/)
   assert.match(synth, /function wind\(state/)
 })
+
+test('ground locomotion has differentiated walk and sprint arm follow-through', () => {
+  const movement = read('../src/player/movement.js')
+  assert.match(movement, /const armSnap=sin\(phase/)
+  assert.match(movement, /move\*\(\.035\+\.055\*run\)\*armSnap/)
+  assert.match(movement, /run\*\(\.105\+\.095\*dash\)/)
+  assert.match(movement, /\.035\*run\*armSnap/)
+})
+
+test('web release has a timed recoil and free-arm recovery in the air', () => {
+  const acrobat = read('../src/player/acrobat.js')
+  assert.match(acrobat, /const recoil=toss\*\(1-open\)/)
+  assert.match(acrobat, /h\*13\*recoil/)
+  assert.match(acrobat, /10\*recoil\)\.multiply\(yaw/)
+  assert.match(acrobat, /\+18\*recoil/)
+  assert.match(acrobat, /beat\.origin==='release' && beat\.age<\.46/)
+})

@@ -79,3 +79,18 @@ test('web release has a timed recoil and free-arm recovery in the air', () => {
   assert.match(acrobat, /\+18\*recoil/)
   assert.match(acrobat, /beat\.origin==='release' && beat\.age<\.46/)
 })
+
+
+test('free flight has stronger gravity, lower terminal drift and heavier steering', () => {
+  const motor = read('../src/game/motor.js')
+  assert.match(motor, /export const G = 27\.5/)
+  assert.match(motor, /AIR_LEAN = 9\.5, AIR_TURN = \.58/)
+  assert.match(motor, /G\*\(1-\.28\*hang\)/)
+  assert.match(motor, /const terminal = dive \? 96 : 92/)
+})
+
+test('character rendering adds a controlled cool rim light', () => {
+  const render = read('../src/render/index.js')
+  assert.match(render, /Spideruniverse cool character rim/)
+  assert.match(render, /characterRim\.intensity = \.62-\.18\*night/)
+})

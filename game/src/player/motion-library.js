@@ -1,3 +1,5 @@
+import {Quaternion} from 'three'
+
 const ALLOWED = new Set([
   'hip','spine_01','spine_02','spine_03','neck','head',
   'shoulder_l','upperarm_l','lowerarm_l','hand_l',
@@ -48,7 +50,7 @@ function prepareClip(source,bonesByName){
   return {name:source.name||source.role,tracks,duration,time:0,weight:0,role:source.role}
 }
 
-function sample(track,time,target){
+function sample(track,time,target,next){
   const times=track.times,values=track.values,last=times.length-1
   if(time<=times[0])return target.fromArray(values,0).normalize()
   const end=times[last]
@@ -61,11 +63,10 @@ function sample(track,time,target){
   }
   const alpha=(time-times[low])/(times[high]-times[low])
   target.fromArray(values,low*4).normalize()
-  const next=scratchNext.fromArray(values,high*4).normalize()
+  next.fromArray(values,high*4).normalize()
   return target.slerp(next,alpha).normalize()
 }
 
-let scratchNext
 export function motionLayer(root,bones,bank=[]){
   const bonesByName=new Map((bones??[]).filter(Boolean).map(b=>[b.name,b]))
   const clips=new Map()
@@ -79,7 +80,7 @@ export function motionLayer(root,bones,bank=[]){
   const sampled=new Quaternion()
   const delta=new Quaternion()
   const weighted=new Quaternion()
-  scratchNext=new Quaternion()
+  const nextSample=new Quaternion()
   let current=null
 
   function step(action,dt,speed=0,suspended=false){
@@ -109,7 +110,7 @@ export function motionLayer(root,bones,bank=[]){
     for(const clip of clips.values()){
       if(!clip.weight)continue
       for(const track of clip.tracks){
-        sample(track,clip.time,sampled)
+        sample(track,clip.time,sampled,nextSample)
         delta.copy(track.referenceInverse).multiply(sampled).normalize()
         weighted.copy(identity).slerp(delta,clip.weight).normalize()
         track.bone.quaternion.multiply(weighted).normalize()

@@ -72,7 +72,13 @@ export function createMotor(ctx) {
         const t = (street-from.y)/displacement.y
         if (!first || t < first.t) first = {t,nx:0,ny:1,nz:0}
       }
-      if (!first) return null
+      if (!first) {
+        const floor = feet.below(to.x,Math.max(from.y,to.y)+.08,to.z,.24,radius)
+        if (floor && to.y <= floor.y+.04 && from.y >= floor.y-.03) {
+          return {position:new Vector3(to.x,floor.y,to.z),normal:new Vector3(0,1,0),grounded:true,groundY:floor.y}
+        }
+        return null
+      }
       const normal = new Vector3(first.nx,first.ny,first.nz)
       const position = from.clone().addScaledVector(displacement,first.t).addScaledVector(normal,.001)
       const floor = first.ny > .55 ? feet.below(position.x,position.y+.06,position.z,.18,radius) : null

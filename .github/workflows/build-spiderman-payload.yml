@@ -32,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Apply Android gameplay tuning
+        run: python tools/apply_spiderman_android_tuning.py
+
       - name: Build upstream web export
         working-directory: upstream/SpiderMan
         run: |

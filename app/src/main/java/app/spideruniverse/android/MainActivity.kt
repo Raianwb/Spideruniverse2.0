@@ -3,6 +3,7 @@ package app.spideruniverse.android
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -27,6 +28,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var loadingBar: ProgressBar
     private var errorOverlay: View? = null
+    private var installStatus: TextView? = null
+    private val payloadPickerRequest = 7301
 
     companion object {
         private const val GAME_URL = "https://spideruniverse.local/index.html"
@@ -252,12 +255,28 @@ class MainActivity : Activity() {
                 webView.loadUrl(GAME_URL)
             }
         }
+        installStatus = detail
+        val install = TextView(this).apply {
+            text = "INSTALAR PACOTE OFFLINE"
+            textSize = 14f
+            setTextColor(Color.rgb(24, 21, 47))
+            gravity = Gravity.CENTER
+            setPadding(dp(26), dp(15), dp(26), dp(15))
+            setBackgroundColor(Color.rgb(132, 220, 255))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { choosePayloadArchive() }
+        }
         content.addView(title)
         content.addView(detail)
-        content.addView(retry, android.widget.LinearLayout.LayoutParams(
+        content.addView(install, android.widget.LinearLayout.LayoutParams(
             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+        content.addView(retry, android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) })
         panel.addView(content, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
@@ -267,6 +286,36 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
+    }
+
+    private fun choosePayloadArchive() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+        }
+        startActivityForResult(intent, payloadPickerRequest)
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != payloadPickerRequest || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        installStatus?.text = "Verificando e instalando o pacote. Não feche o aplicativo."
+        Thread {
+            try {
+                SpiderManPayloadInstaller.install(this, uri) { message ->
+                    runOnUiThread { installStatus?.text = message }
+                }
+                runOnUiThread {
+                    installStatus?.text = "Pacote instalado. Toque em TENTAR NOVAMENTE."
+                }
+            } catch (failure: Throwable) {
+                runOnUiThread {
+                    installStatus?.text = "Falha na instalação: ${failure.message ?: "erro desconhecido"}"
+                }
+            }
+        }.start()
     }
 
     private fun hideError() {

@@ -152,6 +152,15 @@ func steer_water(dt,wish,sprint):""")
     replace_once("game/city_actions.gd",
         "func step(dt:float,c:Dictionary)->bool:\\n\\tcooldown=maxf",
         "func step(dt:float,c:Dictionary)->bool:\\n\\tdive_requested=c.get(\\\"dive\\\",false)\\n\\tcooldown=maxf")
+    replace_once("game/city_actions.gd",
+        "func water_draw(dt):\\n\\tif actor.pole.active",
+        "func swim_balance(hero):\\n\\tvar beat := sin(swim_travel*2.7)\\n\\tvar wave := sin(swim_travel*1.35)\\n\\tfor side in [true,false]:\\n\\t\\tvar prefix := \"Left\" if side else \"Right\"\\n\\t\\tvar sign := 1. if side else -1.\\n\\t\\tvar arm := hero.bone(prefix+\"Arm\")\\n\\t\\tvar elbow := hero.bone(prefix+\"ForeArm\")\\n\\t\\tvar leg := hero.bone(prefix+\"UpLeg\")\\n\\t\\tvar knee := hero.bone(prefix+\"Leg\")\\n\\t\\tif arm >= 0:hero.rotate_joint(arm,Vector3.RIGHT,sign*(.72+.58*beat))\\n\\t\\tif elbow >= 0:hero.rotate_joint(elbow,Vector3.RIGHT,-(.48+.34*beat))\\n\\t\\tif leg >= 0:hero.rotate_joint(leg,Vector3.RIGHT,sign*.32*wave)\\n\\t\\tif knee >= 0:hero.rotate_joint(knee,Vector3.RIGHT,-.42-.24*wave)\\n\\nfunc water_draw(dt):\\n\\tif actor.pole.active")
+    replace_once("game/traversal.gd",
+        "func _update_pose(wish: Vector3, sprint: bool) -> void:\\n\\tif nyc_active and actions.skim:",
+        "func _update_pose(wish: Vector3, sprint: bool) -> void:\\n\\tif nyc_active and actions.swimming:\\n\\t\\tphase=\"Swimming\"\\n\\t\\thero.play_motion(\"fall\")\\n\\t\\treturn\\n\\tif nyc_active and actions.skim:")
+    replace_once("game/traversal.gd",
+        "\\t\\tif actions.skim:actions.surf_balance(hero)\\n\\t\\tif actions.hold or actions.skim:",
+        "\\t\\tif actions.skim:actions.surf_balance(hero)\\n\\t\\tif actions.swimming:actions.swim_balance(hero)\\n\\t\\tif actions.hold or actions.skim or actions.swimming:")
     print("Android tuning and nearby pedestrian collision capsules applied.")
 if __name__ == "__main__":
     main()

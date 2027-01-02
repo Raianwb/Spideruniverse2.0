@@ -19,10 +19,14 @@ def main() -> None:
         'var h := 160 if quality > .82 else (240 if quality > .58 else (320 if quality > .2 else 448))')
     replace_once("game/swing_profile.gd",
         'var drop := relaxed + AIR_GRAVITY * (1.0 + .30 * tuck - .48 * spread) * dt',
-        'var descent_scale := 2.0 if velocity.y < 0.0 else 1.0\n\\tvar drop := relaxed + AIR_GRAVITY * descent_scale * (1.0 + .30 * tuck - .48 * spread) * dt')
+        """var descent_scale := 2.0 if velocity.y < 0.0 else 1.0
+\tvar drop := relaxed + AIR_GRAVITY * descent_scale * (1.0 + .30 * tuck - .48 * spread) * dt""")
     replace_once("game/traversal.gd",
-        'func _begin_step(impulse:float)->void:\n\\tvelocity.y=impulse',
-        'func _begin_step(impulse:float)->void:\n\\t# Compensate takeoff against stronger falling-only gravity.\n\\tvelocity.y=impulse*1.12')
+        """func _begin_step(impulse:float)->void:
+\tvelocity.y=impulse""",
+        """func _begin_step(impulse:float)->void:
+\t# Compensate takeoff against stronger falling-only gravity.
+\tvelocity.y=impulse*1.12""")
     replace_once("game/charge_jump.gd", 'var rise := 12. + 21. * charge', 'var rise := (12. + 21. * charge) * 1.12')
     replace_once("game/thread_zip.gd",
         'actor.velocity.y=maxf(actor.velocity.y,sqrt(2.*actor.G*maxf(8.,12.-offset.y)))',

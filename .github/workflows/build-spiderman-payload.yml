@@ -1,0 +1,56 @@
+name: Build SpiderMan Android payload
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-spiderman-payload.yml"
+      - "tools/package_spiderman_payload.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build-payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Spideruniverse
+        uses: actions/checkout@v4
+        with:
+          ref: android-spiderman-port
+
+      - name: Checkout pinned SpiderMan source
+        uses: actions/checkout@v4
+        with:
+          repository: v1shay/SpiderMan
+          ref: d51ea6d3c40bfc6a7b66c62e45a3d069be7e8ec9
+          path: upstream/SpiderMan
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build upstream web export
+        working-directory: upstream/SpiderMan
+        run: |
+          python tools/build.py
+          python tools/check.py
+          test -s dist/index.html
+          test -s dist/index.wasm
+          test -d dist/data
+
+      - name: Package payload with SHA-256 manifest
+        run: |
+          python tools/package_spiderman_payload.py upstream/SpiderMan/spiderman-payload.zip
+          ls -lh upstream/SpiderMan/spiderman-payload.zip
+
+      - name: Upload payload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpiderMan-Android-Payload
+          path: upstream/SpiderMan/spiderman-payload.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

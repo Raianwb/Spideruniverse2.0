@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-spiderman-payload.yml"
       - "tools/package_spiderman_payload.py"
+      - "tools/apply_spiderman_android_tuning.py"
 
 permissions:
   contents: read

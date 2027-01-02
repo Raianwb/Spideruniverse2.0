@@ -45,6 +45,16 @@ class MainActivity : Activity() {
         enterImmersiveMode()
         buildShell()
         createGameView()
+        val hasInstalledPayload = File(payloadRoot(), "index.html").isFile
+        val hasBundledEntry = try {
+            assets.open(ASSET_ROOT + "index.html").use { true }
+        } catch (_: Exception) {
+            false
+        }
+        if (!hasInstalledPayload && !hasBundledEntry) {
+            showError("O pacote do jogo ainda não foi importado. Toque em INSTALAR PACOTE OFFLINE e selecione o arquivo spiderman-payload.zip.")
+            return
+        }
         if (savedInstanceState == null) {
             webView.loadUrl(GAME_URL)
         } else {
@@ -291,7 +301,8 @@ class MainActivity : Activity() {
     private fun choosePayloadArchive() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/zip"
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed"))
         }
         startActivityForResult(intent, payloadPickerRequest)
     }

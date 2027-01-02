@@ -43,7 +43,7 @@ jobs:
 
       - name: Package payload with SHA-256 manifest
         run: |
-          python tools/package_spiderman_payload.py upstream/SpiderMan/spiderman-payload.zip
+          python tools/package_spiderman_payload.py upstream/SpiderMan/spiderman-payload.zip upstream/SpiderMan/dist
           ls -lh upstream/SpiderMan/spiderman-payload.zip
 
       - name: Upload payload archive

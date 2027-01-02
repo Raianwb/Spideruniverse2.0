@@ -87,7 +87,7 @@ def main() -> None:
     # Real swimming state: distinct from high-speed surface skim.
     replace_once("game/city_actions.gd",
         "var skim=false\nvar surf_age=0.",
-        "var skim=false\nvar swimming=false\nvar swim_age=0.\nvar swim_travel=0.\nvar surf_age=0.")
+        "var skim=false\nvar swimming=false\nvar swim_age=0.\nvar swim_travel=0.\nvar dive_requested=false\nvar surf_age=0.")
     replace_once("game/city_actions.gd",
         "\tskim=false\n\trebound_lock=0.",
         "\tskim=false\n\tswimming=false\n\tswim_age=0.\n\tswim_travel=0.\n\trebound_lock=0.")
@@ -146,7 +146,7 @@ func steer_water(dt,wish,sprint):""")
 \tif nyc_active and actions.skim""",
         """func _integrate(dt: float, wish: Vector3, sprint: bool) -> void:
 \tif nyc_active and actions.swimming and anchor.is_empty():
-\t\tactions.steer_swim(dt,wish,sprint,_dive_held,false)
+\t\tactions.steer_swim(dt,wish,sprint,actions.dive_requested,false)
 \t\treturn
 \tif nyc_active and actions.skim""")
     print("Android tuning and nearby pedestrian collision capsules applied.")

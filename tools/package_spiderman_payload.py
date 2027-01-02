@@ -3,14 +3,13 @@
 from __future__ import annotations
 import hashlib
 import json
-import os
 from pathlib import Path
 import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / "dist"
 OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "spiderman-payload.zip")
+DIST = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT / "dist"
 MANIFEST_NAME = "spiderman-payload-manifest.json"
 CHUNK = 8 * 1024 * 1024
 
@@ -23,7 +22,7 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     if not (DIST / "index.html").is_file():
-        raise SystemExit("dist/index.html ausente; execute tools/build.py primeiro")
+        raise SystemExit(f"{DIST}/index.html ausente; execute tools/build.py primeiro")
     files = sorted(p for p in DIST.rglob("*") if p.is_file())
     if not files:
         raise SystemExit("dist vazio")

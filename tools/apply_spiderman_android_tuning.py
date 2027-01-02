@@ -149,6 +149,9 @@ func steer_water(dt,wish,sprint):""")
 \t\tactions.steer_swim(dt,wish,sprint,actions.dive_requested,false)
 \t\treturn
 \tif nyc_active and actions.skim""")
+    replace_once("game/city_actions.gd",
+        "func step(dt:float,c:Dictionary)->bool:\\n\\tcooldown=maxf",
+        "func step(dt:float,c:Dictionary)->bool:\\n\\tdive_requested=c.get(\\\"dive\\\",false)\\n\\tcooldown=maxf")
     print("Android tuning and nearby pedestrian collision capsules applied.")
 if __name__ == "__main__":
     main()

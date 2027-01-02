@@ -38,6 +38,43 @@ def main() -> None:
     replace_once("game/thread_zip.gd",
         'actor.velocity.y=maxf(actor.velocity.y,sqrt(2.*actor.G*maxf(8.,12.-offset.y)))',
         'actor.velocity.y=maxf(actor.velocity.y,1.12*sqrt(2.*actor.G*maxf(8.,12.-offset.y)))')
-    print("Android tuning applied: 2x gravity during descent, 12% launch compensation, reduced mobile reflection cost.")
+    # Add lightweight collision capsules only to the already-promoted pedestrian actors.
+    # The visual crowd remains GPU-instanced; distant pedestrians get no physics body.
+    replace_once("game/city_street_life.gd",
+        "\tvar animation_elapsed := 0.0",
+        "\tvar animation_elapsed := 0.0\n\tvar collision_body: StaticBody3D")
+    replace_once("game/city_street_life.gd",
+        """\tactor.model.position = Vector3(pose.x, pose.y + .018, pose.z)
+\tactor.model.rotation.y = actor.yaw + PI""",
+        """\tactor.model.position = Vector3(pose.x, pose.y + .018, pose.z)
+\tactor.model.rotation.y = actor.yaw + PI
+\t# Only detailed, nearby walkers receive a capsule. Distant crowd instances
+\t# stay GPU-only to keep Android physics broadphase small.
+\tif actor.model.global_position.distance_squared_to(_detail_eye) <= 18.0 * 18.0:
+\t\tif actor.collision_body == null or not is_instance_valid(actor.collision_body):
+\t\t\tvar body := StaticBody3D.new()
+\t\t\tbody.name = "PedestrianContact"
+\t\t\tbody.collision_layer = 1
+\t\t\tbody.collision_mask = 0
+\t\t\tvar collider := CollisionShape3D.new()
+\t\t\tvar capsule := CapsuleShape3D.new()
+\t\t\tcapsule.radius = .27
+\t\t\tcapsule.height = 1.62
+\t\t\tcollider.shape = capsule
+\t\t\tcollider.position.y = .81
+\t\t\tbody.add_child(collider)
+\t\t\tadd_child(body)
+\t\t\tactor.collision_body = body
+\t\tactor.collision_body.global_position = actor.model.global_position
+\t\tactor.collision_body.global_rotation.y = actor.model.global_rotation.y
+\telse:
+\t\tif actor.collision_body != null and is_instance_valid(actor.collision_body):
+\t\t\tactor.collision_body.collision_layer = 0""")
+    replace_once("game/city_street_life.gd",
+        """\t\tif actor.tracked != -1:
+\t\t\t_pose_walker(actor, delta)""",
+        """\t\tif actor.tracked != -1:
+\t\t\t_pose_walker(actor, delta)""")
+    print("Android tuning and nearby pedestrian collision capsules applied.")
 if __name__ == "__main__":
     main()

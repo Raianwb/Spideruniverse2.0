@@ -18,8 +18,10 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
 
-/** Offline WebView host. All requests are served from app/src/main/assets/game. */
+/** Offline host. A complete payload may live in private app storage or APK assets. */
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var webView: WebView
@@ -31,6 +33,7 @@ class MainActivity : Activity() {
         private const val GAME_HOST = "spideruniverse.local"
         private val BG = Color.rgb(24, 21, 47)
         private const val ASSET_ROOT = "game/"
+        private const val PAYLOAD_DIR = "spiderman-dist"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +69,7 @@ class MainActivity : Activity() {
         "css" -> "text/css"
         "json", "map", "webmanifest" -> "application/json"
         "wasm" -> "application/wasm"
-        "bin", "glb", "gltf" -> "application/octet-stream"
+        "bin", "glb", "gltf", "pck" -> "application/octet-stream"
         "png" -> "image/png"
         "jpg", "jpeg" -> "image/jpeg"
         "webp" -> "image/webp"
@@ -89,26 +92,46 @@ class MainActivity : Activity() {
             ByteArrayInputStream(message.toByteArray(Charsets.UTF_8))
         )
 
+    private fun payloadRoot(): File = File(filesDir, PAYLOAD_DIR)
+
     private fun serveLocal(uri: Uri): WebResourceResponse {
         if (!uri.host.equals(GAME_HOST, ignoreCase = true)) {
             return offlineResponse(403, "Blocked", "Spideruniverse funciona somente com arquivos locais.")
         }
         val relative = (uri.path ?: "/index.html").removePrefix("/").ifBlank { "index.html" }
         val parts = relative.split('/')
-        if (parts.any { it == ".." || it.isBlank() }) {
+        if (parts.any { it == ".." || it.isBlank() || it.contains('\\') }) {
             return offlineResponse(400, "Bad Request", "Caminho de recurso inválido.")
         }
         return try {
-            val input = assets.open(ASSET_ROOT + relative)
-            WebResourceResponse(
-                mimeType(relative),
-                if (relative.endsWith(".js") || relative.endsWith(".css") || relative.endsWith(".html") || relative.endsWith(".json") || relative.endsWith(".svg") || relative.endsWith(".txt")) "UTF-8" else null,
-                200, "OK",
-                mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "https://spideruniverse.local"),
-                input
-            )
+            val installedRoot = payloadRoot()
+            val installedIndex = File(installedRoot, "index.html")
+            val installed = if (installedIndex.isFile) File(installedRoot, relative) else null
+            if (installed != null) {
+                val canonicalRoot = installedRoot.canonicalFile
+                val canonicalFile = installed.canonicalFile
+                if (!canonicalFile.toPath().startsWith(canonicalRoot.toPath()) || !canonicalFile.isFile) {
+                    return offlineResponse(404, "Not Found", "Recurso local ausente: $relative")
+                }
+                WebResourceResponse(
+                    mimeType(relative),
+                    if (relative.endsWith(".js") || relative.endsWith(".css") || relative.endsWith(".html") || relative.endsWith(".json") || relative.endsWith(".svg") || relative.endsWith(".txt") || relative.endsWith(".mjs")) "UTF-8" else null,
+                    200, "OK",
+                    mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "https://spideruniverse.local"),
+                    FileInputStream(canonicalFile)
+                )
+            } else {
+                val input = assets.open(ASSET_ROOT + relative)
+                WebResourceResponse(
+                    mimeType(relative),
+                    if (relative.endsWith(".js") || relative.endsWith(".css") || relative.endsWith(".html") || relative.endsWith(".json") || relative.endsWith(".svg") || relative.endsWith(".txt") || relative.endsWith(".mjs")) "UTF-8" else null,
+                    200, "OK",
+                    mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "https://spideruniverse.local"),
+                    input
+                )
+            }
         } catch (_: Exception) {
-            offlineResponse(404, "Not Found", "Arquivo local ausente: $relative. Recompile o APK incluindo o jogo em assets/game.")
+            offlineResponse(404, "Not Found", "Arquivo local ausente: $relative. Instale o pacote completo do jogo em armazenamento privado ou recompile o APK.")
         }
     }
 
@@ -144,10 +167,8 @@ class MainActivity : Activity() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
                     serveLocal(request.url)
 
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    // Internal navigation stays inside the bundled app. All remote links are blocked.
-                    return !request.url.host.equals(GAME_HOST, ignoreCase = true)
-                }
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                    !request.url.host.equals(GAME_HOST, ignoreCase = true)
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     hideError()
@@ -163,7 +184,7 @@ class MainActivity : Activity() {
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                     if (request.isForMainFrame) {
                         loadingBar.setVisibility(View.GONE)
-                        showError("Não foi possível abrir os arquivos locais do Spideruniverse. Este APK precisa conter a pasta game completa.")
+                        showError("Não foi possível abrir os arquivos locais do jogo. Verifique se o pacote Android foi instalado por completo.")
                     }
                 }
             }

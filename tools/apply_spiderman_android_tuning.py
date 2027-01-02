@@ -27,10 +27,17 @@ def main() -> None:
         """func _begin_step(impulse:float)->void:
 \t# Compensate takeoff against stronger falling-only gravity.
 \tvelocity.y=impulse*1.12""")
+    replace_once("game/traversal.gd",
+        """\telse:
+\t\tvelocity.y -= G * lerpf(1.0, .35, air_float) * dt""",
+        """\telse:
+\t\t# Godot uses negative Y for descent. Keep ascent unchanged.
+\t\tvar fall_scale := 2.0 if velocity.y < 0.0 else 1.0
+\t\tvelocity.y -= G * fall_scale * lerpf(1.0, .35, air_float) * dt""")
     replace_once("game/charge_jump.gd", 'var rise := 12. + 21. * charge', 'var rise := (12. + 21. * charge) * 1.12')
     replace_once("game/thread_zip.gd",
         'actor.velocity.y=maxf(actor.velocity.y,sqrt(2.*actor.G*maxf(8.,12.-offset.y)))',
         'actor.velocity.y=maxf(actor.velocity.y,1.12*sqrt(2.*actor.G*maxf(8.,12.-offset.y)))')
-    print("Android tuning applied: 2x falling gravity, 12% launch compensation, reduced mobile reflection cost.")
+    print("Android tuning applied: 2x gravity during descent, 12% launch compensation, reduced mobile reflection cost.")
 if __name__ == "__main__":
     main()

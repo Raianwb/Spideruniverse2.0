@@ -84,6 +84,71 @@ def main() -> None:
 \t\t\t_pose_walker(actor, delta)""",
         """\t\tif actor.tracked != -1:
 \t\t\t_pose_walker(actor, delta)""")
+    # Real swimming state: distinct from high-speed surface skim.
+    replace_once("game/city_actions.gd",
+        "var skim=false\nvar surf_age=0.",
+        "var skim=false\nvar swimming=false\nvar swim_age=0.\nvar swim_travel=0.\nvar surf_age=0.")
+    replace_once("game/city_actions.gd",
+        "\tskim=false\n\trebound_lock=0.",
+        "\tskim=false\n\tswimming=false\n\tswim_age=0.\n\tswim_travel=0.\n\trebound_lock=0.")
+    replace_once("game/city_actions.gd",
+        """func touchdown(before:Vector3,dt:float,c:Dictionary)->bool:
+\tvar pos:Vector3=actor.position""",
+        """func touchdown(before:Vector3,dt:float,c:Dictionary)->bool:
+\tvar pos:Vector3=actor.position
+\t# Enter swimming only while airborne below the ocean surface and clear of
+\t# street geometry. The city collision query rejects roads, piers and land.
+\tif not actor.grounded and actor.anchor.is_empty() and pos.y < -.55 and pos.y > -18.:
+\t\tvar blocked := actor.street.hit(pos+U*2.,pos-U*3.)
+\t\tif not blocked:
+\t\t\tif not swimming:
+\t\t\t\tswim_age=0.
+\t\t\t\tswim_travel=0.
+\t\t\t\tskim=false
+\t\t\t\tactor.cue.emit("skim",.42)
+\t\t\tswimming=true
+\t\t\tactor.position.y=clampf(actor.position.y,-1.25,-.82)
+\t\t\tactor.velocity.y=move_toward(actor.velocity.y,0.,dt*18.)
+\t\t\tactor._air_jump_available=true
+\t\t\tactor._air_from_swing=false
+\t\t\tactor._air_flip_time=0.
+\t\t\treturn true
+\tif swimming:
+\t\tif pos.y > -.48 or actor.grounded or not actor.anchor.is_empty():
+\t\t\tswimming=false
+\t\telse:
+\t\t\tactor.position.y=clampf(actor.position.y,-2.8,-.82)
+\t\t\treturn true""")
+    replace_once("game/city_actions.gd",
+        "func steer_water(dt,wish,sprint):",
+        """func steer_swim(dt,wish,sprint,dive=false,surface=false):
+\tvar flat := actor.velocity.slide(U)
+\tvar speed := flat.length()
+\tvar heading := flat.normalized() if speed > .15 else actor.look
+\tif wish.length_squared() > .01:
+\t\tvar target := wish.normalized()
+\t\tvar angle := heading.signed_angle_to(target,U)
+\t\theading=heading.rotated(U,clampf(angle,-dt*2.1,dt*2.1))
+\t\tvar cruise := 7.5 if sprint else 4.8
+\t\tspeed=move_toward(speed,cruise,dt*(5.5 if sprint else 4.0))
+\telse:
+\t\tspeed=move_toward(speed,0.,dt*1.8)
+\tvar target_y := -2.35 if dive else (-.55 if surface else -1.18)
+\tvar vertical := clampf((target_y-actor.position.y)*3.4,-2.8,2.8)
+\tactor.velocity=heading*speed+U*vertical
+\tactor.position.y=move_toward(actor.position.y,target_y,dt*(2.8 if surface else 1.7))
+\tswim_age+=dt
+\tswim_travel+=speed*dt
+
+func steer_water(dt,wish,sprint):""")
+    replace_once("game/traversal.gd",
+        """func _integrate(dt: float, wish: Vector3, sprint: bool) -> void:
+\tif nyc_active and actions.skim""",
+        """func _integrate(dt: float, wish: Vector3, sprint: bool) -> void:
+\tif nyc_active and actions.swimming and anchor.is_empty():
+\t\tactions.steer_swim(dt,wish,sprint,_dive_held,false)
+\t\treturn
+\tif nyc_active and actions.skim""")
     print("Android tuning and nearby pedestrian collision capsules applied.")
 if __name__ == "__main__":
     main()

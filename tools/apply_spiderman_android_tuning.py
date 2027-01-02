@@ -44,13 +44,22 @@ def main() -> None:
         "\tvar animation_elapsed := 0.0",
         "\tvar animation_elapsed := 0.0\n\tvar collision_body: StaticBody3D")
     replace_once("game/city_street_life.gd",
+        """\t\t\tactor.tracked = -1
+\t\t\tactor.model.hide()""",
+        """\t\t\tactor.tracked = -1
+\t\t\tif actor.collision_body != null and is_instance_valid(actor.collision_body):
+\t\t\t\tactor.collision_body.collision_layer = 0
+\t\t\tactor.model.hide()""")
+    replace_once("game/city_street_life.gd",
         """\tactor.model.position = Vector3(pose.x, pose.y + .018, pose.z)
 \tactor.model.rotation.y = actor.yaw + PI""",
         """\tactor.model.position = Vector3(pose.x, pose.y + .018, pose.z)
 \tactor.model.rotation.y = actor.yaw + PI
 \t# Only detailed, nearby walkers receive a capsule. Distant crowd instances
 \t# stay GPU-only to keep Android physics broadphase small.
-\tif actor.model.global_position.distance_squared_to(_detail_eye) <= 18.0 * 18.0:
+\tvar camera := get_viewport().get_camera_3d()
+\tvar eye := camera.global_position if camera != null else actor.model.global_position
+\tif actor.model.global_position.distance_squared_to(eye) <= 18.0 * 18.0:
 \t\tif actor.collision_body == null or not is_instance_valid(actor.collision_body):
 \t\t\tvar body := StaticBody3D.new()
 \t\t\tbody.name = "PedestrianContact"
